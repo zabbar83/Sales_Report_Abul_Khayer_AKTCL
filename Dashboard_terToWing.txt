@@ -1,0 +1,112 @@
+WITH target as
+(
+SELECT
+        p.product_cat_id catId,
+        p.product_desc brand,
+        sum(srdt.QUANTITY) totalTargetQuan,
+        sum(case when to_char(srdt.day_name,'dd-mm-yyyy')= :toDate  then srdt.quantity else 0 end) dailyTargetQuan
+FROM    v_product_teritory vpt
+LEFT    JOIN product p
+        ON vpt.product_id = p.product_id
+LEFT    JOIN sales_rep_daily_target srdt
+        ON vpt.route_id = srdt.route_id
+        AND p.product_id = srdt.product_id
+        AND to_date(to_char(srdt.day_name,'dd-mm-yyyy'),'dd-mm-yyyy') between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+where   vpt.wing_id =:id
+or      vpt.division_id =:id
+or      vpt.teritory_id =:id
+Group   by p.product_cat_id, p.product_desc
+),
+
+sales as
+(
+
+SELECT  p.product_cat_id catId,
+        p.product_desc brand,
+        sum(ii.quantity) totalSaleQuan,
+        sum(case when to_char(im.txn_dt,'dd-mm-yyyy')= :toDate then ii.quantity else 0  end) dailySaleQuan,
+        count(distinct ii.inv_no) totalMemoQuan,
+        count(distinct (case when to_char(im.txn_dt,'dd-mm-yyyy')= :toDate then ii.inv_no else null end)) dailyMemoQuan,
+        NVL((sum (ii.quantity) / :dayCount) * :totalWorkingDay ,0) projectedVolume,     
+        sum(ii.quantity)/count(distinct ii.inv_no) totalVolumePerMemo
+FROM    v_teritory_all vta
+JOIN    consumer_teritory ct
+        ON vta.route_id = ct.teritory_id
+JOIN    invoice_main im
+        ON im.consumer_id = ct.consumer_id
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no
+AND     to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy')
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+JOIN    product p
+        ON ii.product_id = p.product_id
+AND     im.inv_type = 'I'
+AND     ii.quantity > 0
+where   vta.wing_id =:id
+or      vta.division_id =:id
+or      vta.teritory_id =:id
+Group   by p.product_cat_id,p.product_desc
+),
+
+monthTarget as
+(
+select  p.product_cat_id catId,
+        pc.product_cat_name,
+        p.product_desc brand,
+        sum(stm.quantity) monthlyTarget
+From    sales_target_monthly stm
+JOIN    teritory t
+        ON t.id=stm.teritory_id
+and     to_char(stm.month_name,'dd-mm-yyyy') = :fromDate
+JOIN    product p
+        ON p.product_id=stm.product_id
+JOIN    product_category pc
+        ON p.Product_cat_id = pc.Product_cat_id
+where   stm.teritory_id like '%' || :id || '%'
+and     p.product_id NOT IN (6)
+GROUP   by p.product_cat_id,pc.product_cat_name,p.product_desc
+
+),
+
+serviceOutlet as
+(
+select  
+        NVL(sum(fb.outlet_quantity),0) totalServiceOutlet,
+        sum(case when to_char(fb.target_date,'dd-mm-yyyy')= :toDate then fb.outlet_quantity else 0 end) dailyServiceOutlet      
+From    v_teritory_all vta
+JOIN    FBO fb
+        ON fb.route_id = vta.route_id
+AND     to_date(to_char(fb.target_date,'dd-mm-yyyy'),'dd-mm-yyyy') 
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+where   vta.wing_id =:id
+or      vta.division_id =:id
+or      vta.teritory_id =:id)
+
+SELECT  
+        mt.catId catId,
+        mt.product_cat_name catName,
+        mt.brand brand,
+        NVL(t.dailyTargetQuan ,0) dailyTarget,
+        NVL(s.dailySaleQuan ,0) dailyActual,
+        NVL(totalTargetQuan ,0) mTarget,
+        NVL(s.totalSaleQuan ,0) mActual,
+        NVL(mt.monthlyTarget ,0) pMonthlyTarget,
+        projectedVolume projectedVolume,
+        NVL(so.dailyServiceOutlet ,0) serviceOutlets,
+        NVL(s.dailyMemoQuan ,0) dailyMemo,
+        NVL(totalVolumePerMemo,0) monthlyVolumePerMemo,
+        NVL(so.totalServiceOutlet ,0) fbo,
+        NVL(s.totalMemoQuan ,0) monthlyMemo,
+        NVL(s.totalSaleQuan/so.totalServiceOutlet,0) monthlyVolumePerUnit,
+        CASE
+            WHEN so.dailyServiceOutlet > 0 THEN s.dailySaleQuan/so.dailyServiceOutlet
+            ELSE 0
+        END dailyVolumePerUnit     
+From    monthTarget mt
+LEFT    JOIN target t
+        ON mt.brand=t.brand
+LEFT    JOIN sales s
+        ON mt.brand = s.brand
+cross    JOIN serviceOutlet so
+ORDER   by mt.catId

@@ -1,0 +1,91 @@
+WITH brand as
+(select 
+        teritory_id teritoryId,
+        teritory_name teritoryName,
+        brand,
+        count(*) brandMemo,
+        count(case when quantity between 10 and 30 then memo else null end) tenTo30,
+        count(case when quantity between 40 and 50 then memo else null end) fortyTo50,
+        count(case when quantity between 60 and 90 then memo else null end) sixtyTo90,
+        count(case when quantity >= 100 then memo else null end) hundredPlus
+from (Select
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        p.PRODUCT_DESC brand,
+        im.inv_no memo,
+        sum(ii.quantity) quantity
+from    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no=ii.inv_no
+JOIN    consumer_teritory ct
+        ON im.consumer_id=ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id=vta.route_id
+JOIN    product p 
+        ON ii.product_id=p.product_id
+where   to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy')
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     p.PRODUCT_DESC=:productName
+--and     vta.teritory_id = :territoryId
+and     ii.quantity > 0
+AND     im.inv_type = 'I'
+GROUP   by vta.wing_id, vta.wing_name, vta.division_id, vta.division_name,vta.teritory_id, vta.teritory_name, im.inv_no, p.PRODUCT_DESC
+)
+GROUP   by teritory_id, teritory_name, brand
+),
+outlet_Count as
+(
+select  
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        sum(fb.outlet_quantity) outlet
+From    FBO fb
+        JOIN v_teritory_all vta
+        ON fb.route_id=vta.route_id
+        where to_date(to_char(fb.target_date,'dd-mm-yyyy'),'dd-mm-yyyy')
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name
+),
+totalMemo as
+(
+select  vta.teritory_id,
+        count(distinct im.inv_no) totalMemo
+From    invoice_main im
+JOIN    consumer_teritory ct
+        ON im.consumer_id=ct.consumer_id
+JOIN    v_teritory_all vta
+        ON vta.route_id=ct.teritory_id
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no
+where   to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy')
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     ii.quantity > 0
+AND     im.inv_type = 'I'
+GROUP   by vta.teritory_id
+)
+Select  oc.teritory_id teritoryId,
+        oc.teritory_name teritoryName,
+        oc.outlet serviceOutlet,
+        tm.totalMemo totalMemo,
+        brandMemo brandMemo,
+        b.brand brand,
+        tenTo30,
+        fortyTo50,
+        sixtyTo90,
+        hundredPlus
+        
+From    outlet_Count oc 
+LEFT    JOIN totalMemo tm
+        ON oc.teritory_id=tm.teritory_id
+LEFT    JOIN brand b
+        ON oc.teritory_id=b.teritoryId
+where   oc.teritory_id = :teritoryId
