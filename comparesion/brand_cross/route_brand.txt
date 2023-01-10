@@ -1,0 +1,173 @@
+WITH first as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        zone_name zoneName,
+        route_id,
+        route_name routeName,
+        NVL(volume,0) firstSalesVolume,
+        NVL(memo,0) firstSalesMemo,
+        volume/:dayCount1 firstAdsVolume,
+        memo/:dayCount1 firstAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_name,
+        vta.route_id,
+        vta.route_name,
+        sum(case when p.product_desc = :brandName then ii.quantity else 0 end) volume,
+        count(distinct(case when p.product_desc = :brandName then ii.inv_no else null end)) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date(:fromDate1, 'dd-mm-yyyy')  AND to_date(:toDate1, 'dd-mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.route_id = :id
+AND     p.product_desc = :brandName
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name,vta.zone_name,vta.route_id,vta.route_name
+)
+),
+second as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        zone_name zoneName,
+        route_id,
+        route_name routeName,
+        NVL(volume,0) secondSalesVolume,
+        NVL(memo,0) secondSalesMemo,
+        volume/:dayCount2 secondAdsVolume,
+        memo/:dayCount2 secondAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_name,
+        vta.route_id,
+        vta.route_name,
+        sum(case when p.product_desc = :brandName then ii.quantity else 0 end) volume,
+        count(distinct(case when p.product_desc = :brandName then ii.inv_no else null end)) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date(:fromDate2, 'dd-mm-yyyy')  AND to_date(:toDate2, 'dd-mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.route_id = :id
+AND     p.product_desc = :brandName
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name,vta.zone_name,vta.route_id,vta.route_name
+)
+),
+present_sales as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        zone_name zoneName,
+        route_id,
+        route_name routeName,
+        volume/:dayCountMon AdsVolume,
+        memo/:dayCountMon AdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_name,
+        vta.route_id,
+        vta.route_name,
+        sum(case when p.product_desc = :brandName then ii.quantity else 0 end) volume,
+        count(distinct(case when p.product_desc = :brandName then ii.inv_no else null end)) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   TO_CHAR(im.txn_dt, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.route_id = :id
+AND     p.product_desc = :brandName
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,
+        vta.teritory_name,vta.zone_name,
+        vta.route_id,vta.route_name
+)
+),
+outlet as 
+(
+
+select  vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_name zoneName,
+        vta.route_id,
+        vta.route_name routeName,
+        sum(fb.outlet_quantity) currentOutlet
+From    FBO fb
+        JOIN v_teritory_all vta
+        ON fb.route_id=vta.route_id
+        where TO_CHAR(fb.target_date, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+        and  vta.wing_id = :wingId
+        and  vta.route_id = :id
+group  by vta.teritory_id,vta.teritory_name,vta.zone_name,
+        vta.route_id, vta.route_name
+
+)
+
+Select  
+        AdsVolume adsVolume,
+        AdsMemo adsMemo,
+        firstSalesVolume firstSalesVolume,
+        firstSalesMemo firstSalesMemo,
+        firstAdsVolume firstSalesAdsVolume,
+        firstAdsMemo firstSalesAdsMemo,
+        secondSalesVolume secondSalesVolume,
+        secondSalesMemo secondSalesMemo,
+        secondAdsVolume  secondSalesAdsVolume,
+        secondAdsMemo secondSalesAdsMemo,
+        currentOutlet serviceOutlet,
+        (secondSalesVolume - firstSalesVolume) compareSalesVolume,
+        (secondSalesMemo - firstSalesMemo) compareSalesMemo,
+        (secondAdsVolume - firstAdsVolume) compareSalesAdsVolume,
+        (secondAdsMemo - firstAdsMemo) compareSalesAdsMemo
+From    first fst 
+cross   Join second snd
+cross   Join outlet ot
+left    Join present_sales ps
+        On ot.route_id = ps.route_id

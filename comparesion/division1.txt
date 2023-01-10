@@ -1,0 +1,169 @@
+WITH first as
+(
+Select  division_id,
+        division_name divisionName,
+        NVL(cig,0) firstSalesCig,
+        NVL(bidi,0) firstSalesBidi,
+        NVL(match,0) firstSalesMatch,
+        NVL(memo,0) firstSalesMemo,
+        cig/:dayCount1 firstAdsCig,
+        bidi/:dayCount1 firstAdsBidi,
+        match/:dayCount1 firstAdsMatch,
+        memo/:dayCount1 firstAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date(:fromDate1, 'dd-mm-yyyy')  AND to_date(:toDate1, 'dd-mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.division_id = :id
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name
+)
+),
+second as
+(
+Select  division_id ,
+        division_name divisionName,
+        NVL(cig,0) secondSalesCig,
+        NVL(bidi,0) secondSalesBidi,
+        NVL(match,0) secondSalesMatch,
+        NVL(memo,0) secondSalesMemo,
+        cig/:dayCount2 secondAdsCig,
+        bidi/:dayCount2 secondAdsBidi,
+        match/:dayCount2 secondAdsMatch,
+        memo/:dayCount2 secondAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date(:fromDate2, 'dd-mm-yyyy')  AND to_date(:toDate2, 'dd-mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.division_id = :id
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name
+)
+),
+present_sales as
+(
+Select  division_id ,
+        division_name divisionName,
+        cig/:dayCountMon AdsCig,
+        bidi/:dayCountMon AdsBidi,
+        match/:dayCountMon AdsMatch,
+        memo/:dayCountMon AdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   TO_CHAR(im.txn_dt, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+and     vta.wing_id = :wingId
+AND     vta.division_id = :id
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name
+)
+),
+outlet as 
+(
+
+select  vta.division_id,
+        vta.division_name,
+        sum(fb.outlet_quantity) currentOutlet
+From    FBO fb
+        JOIN v_teritory_all vta
+        ON fb.route_id=vta.route_id
+        where TO_CHAR(fb.target_date, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+        and  vta.wing_id = :wingId
+        and  vta.division_id = :id
+group  by vta.division_id,vta.division_name
+
+)
+
+Select  firstSalesCig firstSalesCig,
+        firstSalesBidi firstSalesBidi,
+        firstSalesMatch firstSalesMatch,
+        firstSalesMemo firstSalesMemo,
+        firstAdsCig firstSalesAdsCig,
+        firstAdsBidi firstSalesAdsBidi,
+        firstAdsMatch firstSalesAdsMatch,
+        firstAdsMemo firstSalesAdsMemo,
+        secondSalesCig secondSalesCig,
+        secondSalesBidi secondSalesBidi,
+        secondSalesMatch secondSalesMatch,
+        secondSalesMemo secondSalesMemo,
+        secondAdsCig secondSalesAdsCig,
+        secondAdsBidi secondSalesAdsBidi,
+        secondAdsMatch secondSalesAdsMatch,
+        secondAdsMemo secondSalesAdsMemo,
+        NVL(AdsCig,0)adsCig,
+        NVL(AdsBidi,0)adsBidi,
+        NVL(AdsMatch,0)adsMatch,
+        NVL(AdsMemo,0)adsMemo,
+        NVL(currentOutlet,0)serviceOutlet,
+        secondSalesCig - firstSalesCig compareSalesCig,
+        secondSalesBidi - firstSalesBidi compareSalesBidi,
+        secondSalesMatch - firstSalesMatch compareSalesMatch,
+        secondSalesMemo - firstSalesMemo compareSalesMemo,
+        secondAdsCig - firstAdsCig compareSalesAdsCig,
+        secondAdsBidi - firstAdsBidi compareSalesAdsBidi,
+        secondAdsMatch - firstAdsMatch compareSalesAdsMatch,
+        secondAdsMemo - firstAdsMemo compareSalesAdsMemo   
+From    first fst 
+cross   Join second snd
+cross   Join outlet ot
+left    Join present_sales ps
+        On ot.division_id = ps.division_id
