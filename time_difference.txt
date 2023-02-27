@@ -1,0 +1,68 @@
+WITH service_outlet as
+(select  
+        vta.wing_id, 
+        vta.wing_name, 
+        vta.division_id, 
+        vta.division_name, 
+        vta.teritory_id, 
+        vta.teritory_name,
+        sum(fbo.outlet_quantity) SERVICE_OUTLET
+from    appsm.fbo fbo  ,
+        appsm.v_teritory_all vta
+where   fbo.route_id=vta.route_id
+and     vta.division_id like '%' || (:divisionId) || '%'
+and     vta.wing_id like '%' || (:wingId) || '%'
+and     fbo.TARGET_DATE between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+group   by vta.wing_id, vta.wing_name, vta.division_id, 
+        vta.division_name, vta.teritory_id, vta.teritory_name
+),
+time_difference as
+(
+select  teritory_id,
+        teritory_name,
+        count(consumer_id) totalMemo,
+        count(case when SECOND_DIFFERENCE < 60 then consumer_id else null end) lessthan60,
+        count(case when SECOND_DIFFERENCE between 60 and 179 then consumer_id else null end) equal3,
+        count(case when SECOND_DIFFERENCE between 180 and 299 then consumer_id else null end) equal5,
+        count(case when SECOND_DIFFERENCE >=300 then consumer_id else null end) above5
+From
+(select distinct
+        vta.teritory_id,
+        vta.teritory_name,
+        b.consumer_id,
+        (extract(hour from (a.entry_time-b.entry_time))*60*60)+(extract(minute from (a.entry_time-b.entry_time))*60)+(extract(second from (a.entry_time-b.entry_time))) SECOND_DIFFERENCE
+from    appsm.store_visit A , appsm.store_visit B ,appsm.v_teritory_all vta,appsm.consumer_teritory ct
+where   a.consumer_id=b.consumer_id
+and     a.target_date=b.target_date
+and     b.consumer_id=ct.consumer_id
+and     vta.route_id=ct.teritory_id
+and     vta.division_id like '%' || (:divisionId) || '%'
+and     vta.wing_id like '%' || (:wingId) || '%'
+and     a.target_date between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     a.status=1
+and     b.target_date between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     b.status=5
+)
+group   by teritory_id,teritory_name
+)
+SELECT  so.wing_id wingId,
+        so.division_id divisionId,
+        so.wing_name wingName,
+        so.division_name divisionName,
+        so.teritory_id teritoryId,
+        so.teritory_name teritoryName,
+        NVL(so.service_outlet,0) serviceOutlet,
+        NVL(td.totalMemo,0) totalMemo,
+        NVL(case when so.service_outlet > 0 then (td.totalMemo / so.service_outlet) * 100 else 0 end,0) memoAvg,
+        NVL(td.lessthan60,0)lessthan60,
+        NVL(td.equal3,0)equal3,
+        NVL(td.equal5,0)equal5,
+        NVL(td.above5,0)above5,
+        NVL(case when td.totalMemo > 0 then (td.lessthan60 / td.totalMemo) * 100 else 0  end,0) lessthan60Avg,
+        NVL(case when td.totalMemo > 0 then (td.equal3 / td.totalMemo) * 100 else 0  end,0) equal3Avg,
+        NVL(case when td.totalMemo > 0 then (td.equal5 / td.totalMemo) * 100 else 0  end,0) equal5Avg,
+        NVL(case when td.totalMemo > 0 then (td.above5 / td.totalMemo) * 100 else 0  end,0) above5Avg
+FROM    service_outlet so
+LEFT    JOIN time_difference td
+        ON so.teritory_id=td.teritory_id
+order   by so.teritory_id
