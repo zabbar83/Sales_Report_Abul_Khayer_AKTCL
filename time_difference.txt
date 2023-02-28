@@ -10,6 +10,7 @@ WITH service_outlet as
 from    appsm.fbo fbo  ,
         appsm.v_teritory_all vta
 where   fbo.route_id=vta.route_id
+and     vta.teritory_id like '%' || (:territoryId) || '%'
 and     vta.division_id like '%' || (:divisionId) || '%'
 and     vta.wing_id like '%' || (:wingId) || '%'
 and     fbo.TARGET_DATE between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
@@ -36,6 +37,7 @@ where   a.consumer_id=b.consumer_id
 and     a.target_date=b.target_date
 and     b.consumer_id=ct.consumer_id
 and     vta.route_id=ct.teritory_id
+and     vta.teritory_id like '%' || (:territoryId) || '%'
 and     vta.division_id like '%' || (:divisionId) || '%'
 and     vta.wing_id like '%' || (:wingId) || '%'
 and     a.target_date between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
