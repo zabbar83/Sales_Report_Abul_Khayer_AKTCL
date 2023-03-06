@@ -112,7 +112,7 @@ group by wingId,wingName,divisionId,divisionName,territoryId,territoryName
  ON t.wing_id=t1.wingId
  and t.division_id=t1.divisionId
  and t.TERITORY_ID=t1.territoryId
- JOIN 
+ LEFT JOIN 
 (SELECT 
 c.wingId,c.wingName,c.divisionId,c.divisionName,c.territoryId,c.territoryName,
 sum(case when t.question_id=1 then 1 else 0 end )q1,
@@ -141,8 +141,8 @@ from (
     and c.isVerified=0
     group by c.wingId,c.wingName,c.divisionId,c.divisionName,c.territoryId,c.territoryName
  ) t2  
- ON t1.wingId=t2.wingId
- and t1.divisionId=t2.divisionId
- and t1.territoryId=t2.territoryId
+ ON t.wing_Id=t2.wingId
+ and t.division_Id=t2.divisionId
+ and t.teritory_Id=t2.territoryId
  order by t.wing_Id,t.division_Id,t.teritory_Id;
  
