@@ -1,0 +1,27 @@
+select  distinct 
+        dim.inv_no invNo,
+        dii.quantity quantity,
+        dii.rate rate,
+        dii.total_amount totalAmount,
+        p.product_code productCode,
+        p.product_name productName,
+        d.DISTRIBUTOR_NAME distributorName,
+        d.mobile_no mobileNo,
+        de.full_name depotName,
+        to_char(dim.add_date,'dd-MON-YYYY') deliveryDate,
+        ab.address_line1 address,
+        vta.teritory_name teritoryName,
+        p.add_ip
+From    depo_invoice_main dim
+JOIN    depo_invoice_items dii ON dim.inv_no=dii.inv_no
+JOIN    sale_product_requisition spr ON spr.id=SALE_REQU_ID
+JOIN    product p ON p.product_id=dii.product_id
+JOIN    distributor d ON spr.DISTRIBUTOR_ID=d.id
+JOIN    depot de ON de.id=spr.DEPOT_ID
+JOIN    depo_address da ON da.DEPOT_ID=spr.DEPOT_ID
+JOIN    address_book ab ON ab.id= da.address_book_id
+JOIN    distributor_teritory dt ON dt.distributor_id=d.id
+JOIN    v_teritory_all vta ON vta.route_id=dt.teritory_id
+where   spr.id= :requistionId
+and     dim.inv_type='I'
+order   by p.add_ip
