@@ -154,37 +154,39 @@ group  by vta.teritory_id,vta.teritory_name,zone_id,vta.zone_name
 
 )
 
-Select  firstSalesCig firstSalesCig,
-        firstSalesBidi firstSalesBidi,
-        firstSalesMatch firstSalesMatch,
-        firstSalesMemo firstSalesMemo,
-        firstAdsCig firstSalesAdsCig,
-        firstAdsBidi firstSalesAdsBidi,
-        firstAdsMatch firstSalesAdsMatch,
-        firstAdsMemo firstSalesAdsMemo,
-        secondSalesCig secondSalesCig,
-        secondSalesBidi secondSalesBidi,
-        secondSalesMatch secondSalesMatch,
-        secondSalesMemo secondSalesMemo,
-        secondAdsCig secondSalesAdsCig,
-        secondAdsBidi secondSalesAdsBidi,
-        secondAdsMatch secondSalesAdsMatch,
-        secondAdsMemo secondSalesAdsMemo,
+Select  NVL(firstSalesCig,0) firstSalesCig,
+        NVL(firstSalesBidi,0) firstSalesBidi,
+        NVL(firstSalesMatch,0) firstSalesMatch,
+        NVL(firstSalesMemo,0) firstSalesMemo,
+        NVL(firstAdsCig,0) firstSalesAdsCig,
+        NVL(firstAdsBidi,0) firstSalesAdsBidi,
+        NVL(firstAdsMatch,0) firstSalesAdsMatch,
+        NVL(firstAdsMemo,0) firstSalesAdsMemo,
+        NVL(secondSalesCig,0) secondSalesCig,
+        NVL(secondSalesBidi,0) secondSalesBidi,
+        NVL(secondSalesMatch,0) secondSalesMatch,
+        NVL(secondSalesMemo,0) secondSalesMemo,
+        NVL(secondAdsCig,0) secondSalesAdsCig,
+        NVL(secondAdsBidi,0) secondSalesAdsBidi,
+        NVL(secondAdsMatch,0) secondSalesAdsMatch,
+        NVL(secondAdsMemo,0) secondSalesAdsMemo,
         NVL(AdsCig,0)adsCig,
         NVL(AdsBidi,0)adsBidi,
         NVL(AdsMatch,0)adsMatch,
         NVL(AdsMemo,0)adsMemo,
         NVL(currentOutlet,0)serviceOutlet,
-        secondSalesCig - firstSalesCig compareSalesCig,
-        secondSalesBidi - firstSalesBidi compareSalesBidi,
-        secondSalesMatch - firstSalesMatch compareSalesMatch,
-        secondSalesMemo - firstSalesMemo compareSalesMemo,
-        secondAdsCig - firstAdsCig compareSalesAdsCig,
-        secondAdsBidi - firstAdsBidi compareSalesAdsBidi,
-        secondAdsMatch - firstAdsMatch compareSalesAdsMatch,
-        secondAdsMemo - firstAdsMemo compareSalesAdsMemo     
+        NVL(secondSalesCig - firstSalesCig,0) compareSalesCig,
+        NVL(secondSalesBidi - firstSalesBidi,0) compareSalesBidi,
+        NVL(secondSalesMatch - firstSalesMatch,0) compareSalesMatch,
+        NVL(secondSalesMemo - firstSalesMemo,0) compareSalesMemo,
+        NVL(secondAdsCig - firstAdsCig,0) compareSalesAdsCig,
+        NVL(secondAdsBidi - firstAdsBidi,0) compareSalesAdsBidi,
+        NVL(secondAdsMatch - firstAdsMatch,0) compareSalesAdsMatch,
+        NVL(secondAdsMemo - firstAdsMemo,0) compareSalesAdsMemo     
 From    first fst 
-cross   Join second snd
-cross   Join outlet ot
+full   Join second snd
+ON fst.zone_id = snd.zone_id
+full   Join outlet ot
+ON ot.zone_id = fst.zone_id
 left    Join present_sales ps
         On ot.zone_id = ps.zone_id

@@ -1,0 +1,149 @@
+select
+t.wing_Id wingId,
+t.wing_Name wingName,
+t.division_Id divisionId,
+t.division_Name divisionName,
+t.teritory_Id teritoryId,
+t.teritory_Name teritoryName,
+coalesce(t1.TOTAL_CONTACT,0) totalContact,
+coalesce(t.totalTarget,0) totalTarget,
+coalesce(case when t.totalTarget > 0 then (t1.TOTAL_CONTACT / t.totalTarget) * 100 end,0) totalConAch,
+coalesce(t1.TOTAL_CALL,0) totalCall,
+coalesce(t1.TOTAL_UNSUCC_CALL,0) totalUnsuccCall,
+coalesce(t1.LINE_BUSY,0) lineBusy,
+coalesce(t1.MOBILE_OFF,0) mobileOff,
+coalesce(t1.NOT_RECEIVED,0) notReceived,
+coalesce(t1.PHONE_RECEIVED,0) phoneReceived,
+coalesce(t1.CALL_ABORTED,0) callAborted,
+coalesce(t1.BUSY_AFTER_RECEIVED,0) busyAfterReceived,
+coalesce(t1.TRUE_CONTACT,0) trueConsumer,
+coalesce(t1.FALSE_CONTACT,0) falseConsumer,
+coalesce(case when t1.TOTAL_CONTACT > 0 then (t1.TRUE_CONTACT / t1.TOTAL_CONTACT) * 100 end,0) trueCallAch,
+coalesce(case when t1.TOTAL_CONTACT > 0 then (t1.FALSE_CONTACT / t1.TOTAL_CONTACT) * 100 end,0) falseCallAch,
+coalesce(t1.samplingNo,0) samplingNo,
+coalesce(t2.q1,0) wrongPerson,
+coalesce(t2.q2,0) notInterested,
+coalesce(t2.q3,0) nonSmoker,
+coalesce(t2.q4,0) notVisited,
+coalesce(t2.q5,0) notVisitedAktcl,
+-- t2.q6,t2.q7,t2.q8 ,t2.q9,
+coalesce(t2.q10,0) nonSob
+from
+(
+select su.WING_ID,
+su.WING_NAME,
+su.DIVISION_ID,
+su.DIVISION_NAME,
+su.TERITORY_ID,
+su.TERITORY_NAME,
+case
+when su.TERITORY_ID= 1111 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1117 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1122 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1123 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1127 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1132 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1199 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1200 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1210 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1216 then (su.salesUnit * dCount.dayCount) * 10
+when su.TERITORY_ID= 1225 then (su.salesUnit * dCount.dayCount) * 10
+else (su.salesUnit * dCount.dayCount) * 5 end totalTarget
+from
+(
+select count(a.dname)dayCount
+From (
+SELECT DATE_ADD('2023-02-01', INTERVAL n DAY) AS day,
+		dayname(DATE_ADD('2023-02-01', INTERVAL n DAY)) dname
+FROM (
+  SELECT @row := @row + 1 AS n
+  FROM (
+    SELECT 0 UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL
+    SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9
+    UNION ALL SELECT 10 UNION ALL SELECT 11 UNION ALL SELECT 12 UNION ALL SELECT 13 UNION ALL SELECT 14 UNION ALL
+    SELECT 15 UNION ALL SELECT 16 UNION ALL SELECT 17 UNION ALL SELECT 18 UNION ALL SELECT 19
+    UNION ALL SELECT 20 UNION ALL SELECT 21 UNION ALL SELECT 22 UNION ALL SELECT 23 UNION ALL
+    SELECT 24 UNION ALL SELECT 25 UNION ALL SELECT 26 UNION ALL SELECT 27 UNION ALL SELECT 28
+    UNION ALL SELECT 29 UNION ALL SELECT 30 UNION ALL SELECT 31
+  ) t1
+  CROSS JOIN (
+    SELECT 0 UNION ALL SELECT 10 UNION ALL SELECT 100 UNION ALL SELECT 1000
+  ) t2
+  CROSS JOIN (SELECT @row := -1) r
+) numbers
+WHERE DATE_ADD('2023-02-01', INTERVAL n DAY) <= '2023-02-28'
+)a
+where a.dname !="Friday"
+
+)dCount,
+(select 	 w.id wing_id,w.TERITORY_NAME wing_name,d.id division_id,d.TERITORY_NAME division_name,t.id teritory_id,t.TERITORY_NAME teritory_name,
+		count(distinct srt.SALES_REP_ID) salesUnit
+from 	crmdb.teritory w
+ JOIN crmdb.teritory d ON w.id=d.PARENT_ID
+ JOIN crmdb.teritory t ON d.id=t.PARENT_ID
+ JOIN crmdb.teritory z ON t.id=z.PARENT_ID
+ JOIN crmdb.teritory r ON z.id=r.PARENT_ID
+left 	JOIN crmdb.sales_rep_teritory srt
+		ON r.id=srt.teritory_id
+where   w.id like '%'
+and 	d.id like '%'
+and		t.id like '%'
+        group by w.id,w.TERITORY_NAME,d.id,d.TERITORY_NAME,t.id,t.TERITORY_NAME)su
+) t
+LEFT JOIN
+(SELECT wingId,wingName,divisionId,divisionName,territoryId,territoryName,
+count(*) TOTAL_CONTACT,
+sum(case when phoneCallingStatus is not null then 1 else 0 end) TOTAL_CALL,
+sum(case when phoneCallingStatus='LINE_BUSY' then 1 else 0 end) LINE_BUSY,
+sum(case when phoneCallingStatus='MOBILE_OFF' then 1 else 0 end) MOBILE_OFF,
+sum(case when phoneCallingStatus='NOT_RECEIVED' then 1 else 0 end) NOT_RECEIVED,
+sum(case when phoneCallingStatus IN ('LINE_BUSY','MOBILE_OFF','NOT_RECEIVED') then 1 else 0 end) TOTAL_UNSUCC_CALL,
+sum(case when isVerified='0' then 1 else 0 end) FALSE_CONTACT,
+sum(case when isVerified='1' then 1 else 0 end) TRUE_CONTACT,
+sum(case when isVerified='2' then 1 else 0 end) CALL_ABORTED,
+sum(case when isVerified='3' then 1 else 0 end) BUSY_AFTER_RECEIVED,
+sum(case when phoneCallingStatus='PHONE_RECEIVED' then 1 else 0 end) PHONE_RECEIVED,
+sum(samplingNo) samplingNo
+ FROM crmdb.cep_data
+ where substring(targetDate,1,10) between '2023-02-01' and '2023-02-28'
+ and wingId like '%'
+ and divisionId like '%'
+ and territoryId like '%'
+group by wingId,wingName,divisionId,divisionName,territoryId,territoryName
+ ) t1
+ ON t.wing_id=t1.wingId
+ and t.division_id=t1.divisionId
+ and t.TERITORY_ID=t1.territoryId
+ LEFT JOIN
+(SELECT
+c.wingId,c.wingName,c.divisionId,c.divisionName,c.territoryId,c.territoryName,
+sum(case when t.question_id=1 then 1 else 0 end )q1,
+sum(case when t.question_id=2 then 1 else 0 end )q2,
+sum(case when t.question_id=3 then 1 else 0 end )q3,
+sum(case when t.question_id=4 then 1 else 0 end )q4,
+sum(case when t.question_id=5 then 1 else 0 end )q5,
+sum(case when t.question_id=6 then 1 else 0 end )q6,
+sum(case when t.question_id=7 then 1 else 0 end )q7,
+sum(case when t.question_id=8 then 1 else 0 end )q8,
+sum(case when t.question_id=9 then 1 else 0 end )q9,
+sum(case when t.question_id=10 then 1 else 0 end )q10
+from (
+	select a.id,max(qa.question_id) question_id
+    FROM crmdb.cep_question_answer_history_lists qa,crmdb.cep_call_pickup_history_lists c,crmdb.cep_question_lists q,crmdb.cep_data a
+	where qa.history_id=c.id
+	and qa.question_id=q.id
+    and substring(a.targetDate,1,10) between '2023-02-01' and '2023-02-28'
+    and a.wingId like '%'
+	and a.divisionId like '%'
+	and a.territoryId like '%'
+	and c.cep_id=a.id
+	group by a.id) t,cep_data c
+    where c.id=t.id
+    and c.phoneCallingStatus='PHONE_RECEIVED'
+    and c.isVerified=0
+    group by c.wingId,c.wingName,c.divisionId,c.divisionName,c.territoryId,c.territoryName
+ ) t2
+ ON t.wing_Id=t2.wingId
+ and t.division_Id=t2.divisionId
+ and t.teritory_Id=t2.territoryId
+ order by t.wing_Id,t.division_Id,t.teritory_Id;
