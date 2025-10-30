@@ -1,0 +1,229 @@
+
+-----------------------------------------
+-- Routewise Activity  Tracking Report
+-----------------------------------------
+select  t1.wingId,
+        t1.wingName,
+        t1.divisionId,
+        t1.divisionName,
+        t1.teritoryId,
+        t1.teritoryName,
+        t1.zoneId,
+        t1.zoneName,
+        t1.routeId,
+        t1.routeName,
+        (t1.totalOutlet - t1.default_outlet_count) totalOutlet,  
+        t1.status,
+        NVL(t1.notVisit, 0) notVisit,
+        NVL(t1.storeVisit, 0) storeVisit,
+        NVL(t3.avg_visit_time, 0) avgVisitTime,
+
+        NVL(t2.msbSale, 0) msbSale,
+        NVL(t2.mgSale, 0) mgSale,
+        NVL(t2.mfmSale, 0) mfmSale,
+        NVL(t2.arisOriginalSale, 0) arisOriginalSale,
+        NVL(t2.arisAppleSale, 0) arisAppleSale,
+        NVL(t2.bdSale, 0) bdSale,
+        NVL(t2.bdfSale, 0) bdfSale,
+        NVL(t2.bdaSale, 0) bdaSale,
+        NVL(t2.smSale, 0) smSale,
+        NVL(t2.cigSaleTotal, 0) cigSaleTotal,
+
+        NVL(t2.msbMemo, 0) msbMemo,
+        NVL(t2.mgMemo, 0) mgMemo,
+        NVL(t2.mfmMemo, 0) mfmMemo,
+        NVL(t2.arisOriginalMemo, 0) arisOriginalMemo,
+        NVL(t2.arisAppleMemo, 0) arisAppleMemo,
+        NVL(t2.bdMemo, 0) bdMemo,
+        NVL(t2.bdfMemo, 0) bdfMemo,
+        NVL(t2.bdaMemo, 0) bdaMemo,
+        NVL(t2.smMemo, 0) smMemo,
+        NVL(t2.cigMemoTotal, 0) cigMemoTotal,
+
+        NVL(t2.sabSale, 0) sabSale,
+        NVL(t2.eabSale, 0) eabSale,
+        NVL(t2.bidiTotal, 0) bidiTotal,
+        NVL(t2.sabMemo, 0) sabMemo,
+        NVL(t2.eabMemo, 0) eabMemo,
+        NVL(t2.bidiMemoTotal, 0) bidiMemoTotal,
+
+        NVL(t2.flBoxSale, 0) flBoxSale,
+        NVL(t2.salSale, 0) salSale,
+        NVL(t2.matchTotal, 0) matchTotal,
+        NVL(t2.flBoxMemo, 0) flBoxMemo,
+        NVL(t2.salMemo, 0) salMemo,
+        NVL(t2.matchMemoTotal, 0) matchMemoTotal,
+
+        NVL(t2.asterSale, 0) asterSale, 
+        NVL(t2.asterStSale, 0) asterStSale,
+        NVL(t2.sparkSale, 0) sparkSale, 
+        NVL(t2.lighterTotal, 0) lighterTotal,
+        NVL(t2.asterMemo, 0) asterMemo,
+        NVL(t2.asterStMemo, 0) asterStMemo,
+        NVL(t2.sparkMemo, 0) sparkMemo, 
+        NVL(t2.lighterMemoTotal, 0) lighterMemoTotal,
+
+        NVL(TO_CHAR(t3.first_visit, 'DD-MON-YY HH.MI.SS AM'), ' ') firstVisit,
+        NVL(TO_CHAR(t3.last_visit, 'DD-MON-YY HH.MI.SS AM'), ' ') lastVisit,
+        NVL(t3.avg_memo_time, 0) avgMemoTime,
+        NVL(t2.memoTotal, 0) memoTotal
+from
+    (select  v.wing_id wingId,
+             v.wing_name wingName,
+             v.division_id divisionId,
+             v.division_name divisionName,
+             v.teritory_id teritoryId,
+             v.zone_id zoneId,
+             v.zone_Name zoneName,
+             v.teritory_name teritoryName,
+             v.route_id routeId,
+             v.route_name routeName,
+             f.outlet_quantity totalOutlet,
+             case when scsd.sales_close_status !=0 or scsd.sync_time is not null then 'Sync' else 'Not Sync' end status,
+             NVL((f.outlet_quantity-default_outlet_count) - dsvs.STORE_VISIT_COUNT,0) notVisit,
+             NVL(dsvs.STORE_VISIT_COUNT,0) storeVisit,
+             default_outlet_count
+     from    appsm.fbo f
+                 JOIN    appsm.v_teritory_all v on f.route_id=v.route_id
+         and     f.target_date between to_date(:targetDate,'DD-MON-YY') and to_date(:targetDate,'DD-MON-YY')
+         and     f.OUTLET_QUANTITY >0
+         and     v.route_name not like 'TMA%'
+         and     v.route_name not like 'PRIME%'
+         and     v.route_name not like 'PRISON%'
+         and     v.route_name not like 'SALES%'
+  AND     v.wing_id = :wingId
+    AND     v.division_id = :divisionId
+    AND     v.teritory_id = :teritoryId
+ LEFT    JOIN (select  ct.teritory_id route_id,count(c.id) default_outlet_count
+                               from    appsm.consumer c
+                                           JOIN    appsm.consumer_teritory ct on c.id=ct.consumer_id
+                               where   c.type=0
+                               group   by ct.teritory_id) df on f.route_id=df.route_id
+                 LEFT    JOIN appsm.sales_close_status_details scsd ON f.route_id=scsd.teritory_id
+         and     f.target_date=scsd.target_date
+                 LEFT    JOIN (select VISIT_DATE,SALES_REP_ID,ROUTE_ID,STATUS,STORE_VISIT_COUNT from appsm.daily_store_visit_summary where status=5) dsvs
+                              ON f.route_id=dsvs.route_id and f.target_date=dsvs.visit_date
+    )t1
+        LEFT    JOIN
+    (
+       
+       SELECT  v.route_id,
+            SUM(CASE WHEN p.product_id IN (4, 5) THEN ii.quantity END) msbSale,
+            SUM(CASE WHEN p.product_id IN (30, 31) THEN ii.quantity END) mgSale,
+            SUM(CASE WHEN p.product_id IN (34, 35) THEN ii.quantity END) mfmSale,
+            SUM(CASE WHEN p.product_id IN (32) THEN ii.quantity END) arisOriginalSale,
+            SUM(CASE WHEN p.product_id IN (33) THEN ii.quantity END) arisAppleSale,
+            SUM(CASE WHEN p.product_id IN (22, 23) THEN ii.quantity END) bdSale,
+            SUM(CASE WHEN p.product_id IN (25, 26) THEN ii.quantity END) bdfSale,
+            SUM(CASE WHEN p.product_id IN (28, 29) THEN ii.quantity END) bdaSale,
+            SUM(CASE WHEN p.product_id IN (16, 17) THEN ii.quantity END) smSale,
+            SUM(CASE WHEN p.product_cat_id = 101 THEN ii.quantity END) cigSaleTotal,
+
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (4, 5) THEN im.inv_no END)) msbMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (30, 31) THEN im.inv_no END)) mgMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (34, 35) THEN im.inv_no END)) mfmMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (32) THEN im.inv_no END)) arisOriginalMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (33) THEN im.inv_no END)) arisAppleMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (22, 23) THEN im.inv_no END)) bdMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (25, 26) THEN im.inv_no END)) bdfMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (28, 29) THEN im.inv_no END)) bdaMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (16, 17) THEN im.inv_no END)) smMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_cat_id = 101 THEN im.inv_no END)) cigMemoTotal,
+
+            SUM(CASE WHEN p.product_id IN (7, 15) THEN ii.quantity END) sabSale,
+            SUM(CASE WHEN p.product_id IN (8) THEN ii.quantity END) eabSale,
+            SUM(CASE WHEN p.product_cat_id = 102 THEN ii.quantity END) bidiTotal,
+
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (7, 15) THEN im.inv_no END)) sabMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (8) THEN im.inv_no END)) eabMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_cat_id = 102 THEN im.inv_no END)) bidiMemoTotal,
+
+            SUM(CASE WHEN p.product_id IN (9) THEN ii.quantity END) flBoxSale,
+            SUM(CASE WHEN p.product_id IN (10) THEN ii.quantity END) salSale,
+            SUM(CASE WHEN p.product_cat_id = 103 THEN ii.quantity END) matchTotal,
+
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (9) THEN im.inv_no END)) flBoxMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (10) THEN im.inv_no END)) salMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_cat_id = 103 THEN im.inv_no END)) matchMemoTotal,
+
+            SUM(CASE WHEN p.product_id IN (24) THEN ii.quantity END) asterSale,
+            SUM(CASE WHEN p.product_id IN (27) THEN ii.quantity END) asterStSale,
+            SUM(CASE WHEN p.product_id IN (36) THEN ii.quantity END) sparkSale,
+            SUM(CASE WHEN p.product_cat_id = 104 THEN ii.quantity END) lighterTotal,
+
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (24) THEN im.inv_no END)) asterMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (27) THEN im.inv_no END)) asterStMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_id IN (36) THEN im.inv_no END)) sparkMemo,
+            COUNT(DISTINCT(CASE WHEN p.product_cat_id = 104 THEN im.inv_no END)) lighterMemoTotal,
+
+            COUNT(DISTINCT(CASE WHEN p.product_cat_id IN (101, 102, 103, 104) THEN im.inv_no ELSE NULL END)) memoTotal
+    FROM    appsm.v_teritory_all v 
+    JOIN    appsm.consumer_teritory ct ON v.route_id = ct.teritory_id
+    JOIN    appsm.invoice_main PARTITION (NOV_24) im ON ct.consumer_id = im.consumer_id
+    LEFT JOIN appsm.invoice_items PARTITION (NOV_24) ii ON im.inv_no = ii.inv_no
+    JOIN    appsm.product p ON ii.product_id = p.product_id
+    WHERE   im.txn_dt BETWEEN :targetDate || ' 12.00.00.000000000 AM' and :targetDate || ' 11.59.59.999999999 PM'
+    AND     v.wing_id = :wingId
+    AND     v.division_id = :divisionId
+    AND     v.teritory_id = :teritoryId
+    AND     im.inv_type = 'I'
+    AND     ii.quantity > 0
+    AND     p.is_active = 1
+    GROUP BY v.route_id
+       
+       
+    )t2     ON t1.routeId=t2.route_id
+        LEFT    JOIN
+    (SELECT
+         ct.teritory_id route_id,
+         MIN(vs.entry_time) first_visit,
+         MAX(vs.entry_time) last_visit,
+
+         ROUND(case when COUNT(CASE WHEN ve.status = 1 THEN ve.consumer_id ELSE NULL END)>0
+                        then SUM(CASE WHEN ve.status = 1 THEN
+                                          EXTRACT(DAY FROM (ve.entry_time - vs.entry_time)) * 86400 +
+                                          EXTRACT(HOUR FROM (ve.entry_time - vs.entry_time)) * 3600 +
+                                          EXTRACT(MINUTE FROM (ve.entry_time - vs.entry_time)) * 60 +
+                                          EXTRACT(SECOND FROM (ve.entry_time - vs.entry_time))
+                                      ELSE 0
+                 END)/COUNT(CASE WHEN ve.status = 1 THEN ve.consumer_id ELSE NULL END)else 0 end,2) avg_memo_time,
+
+         ROUND(case when COUNT(*) > 0 then
+                        SUM(EXTRACT(DAY FROM (ve.entry_time - vs.entry_time)) * 86400 +
+                            EXTRACT(HOUR FROM (ve.entry_time - vs.entry_time)) * 3600 +
+                            EXTRACT(MINUTE FROM (ve.entry_time - vs.entry_time)) * 60 +
+                            EXTRACT(SECOND FROM (ve.entry_time - vs.entry_time)))/COUNT(*)else 0 end,2) avg_visit_time
+     FROM
+         (
+             SELECT
+                 *
+             FROM
+                 appsm.store_visit
+             WHERE
+                 --to_char(target_date,'dd-mm-yyyy')= :targetDate
+target_date between to_date(:targetDate,'DD-MON-YY') and to_date(:targetDate,'DD-MON-YY')
+               AND status = 5
+         ) vs,
+         (
+             SELECT
+                 *
+             FROM
+                 appsm.store_visit
+             WHERE
+                 --to_char(target_date,'dd-mm-yyyy')= :targetDate
+target_date between to_date(:targetDate,'DD-MON-YY') and to_date(:targetDate,'DD-MON-YY')
+               AND status != 5
+         ) ve,
+         appsm.consumer_teritory ct,appsm.v_teritory_all vta
+     WHERE
+         vs.consumer_id = ve.consumer_id
+       AND vs.consumer_id = ct.consumer_id
+       and ct.teritory_id=vta.route_id
+    AND     vta.wing_id = :wingId
+    AND     vta.division_id = :divisionId
+    AND     vta.teritory_id = :teritoryId
+GROUP BY
+         ct.teritory_id)t3
+    ON  t1.routeId=t3.route_id
+ORDER BY t1.wingId,t1.divisionId,t1.teritoryId,t1.zoneId,t1.routeId
+

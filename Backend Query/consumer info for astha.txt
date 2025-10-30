@@ -1,0 +1,66 @@
+select  ajfi.*,
+        fe.ASTHA_RETAILER_ID   as salesTarget,
+        posm.ASTHA_RETAILER_ID as posmRetailerId,
+        posm.APPROVE_STATUS    as approveStatusc,
+        posm.CHECKED           as checked
+from (select  
+                     ct.consumer_id      as consumerId,
+                     c.lat                as lat,
+                     c.lng                as lng,
+                     ct.teritory_id      as routeId,
+                     c.consumer_code      as consumerCode,
+                     c.customer_name      as consumerName,
+                     c.trade_license_name as outletName,
+                     c.mobile_no          as mobile,
+                     case
+                         when c.type = 0 then 'DEFAULT'
+                         when c.type = 1 then 'RA'
+                         when c.type = 2 then 'RB'
+                         when c.type = 3 then 'RC'
+                         when c.type = 4 then 'RD'
+                         when c.type = 5 then 'WA'
+                         when c.type = 6 then 'WB'
+                         when c.type = 7 then 'WC'
+                         when c.type = 8 then 'floating'
+                         when c.type = 9 then 'TRADE_MARKETING'
+                         when c.type = 10 then 'PRIME'
+                         end                       as consumerType,
+                     vta.route_name                as route,
+                     vta.teritory_id               as territoryId,
+                     vta.teritory_name             as territoryName,
+                     c.status                      as status,
+                     ab.address_line1   as clusterName,
+                     ar.ID                         as asthaRetailerId,
+                     ac.ID                         as retailerCategoryId,
+                     ac.NAME                       as retailerCategoryName
+            from    consumer c 
+            join    consumer_teritory ct on c.id=ct.consumer_id
+            join    consumer_address ca on ct.consumer_id=ca.consumer_id
+            join    address_book ab on ca.address_id = ab.id
+            join    v_teritory_all vta on ct.teritory_id=vta.route_id
+            and     (lower(c.consumer_code || c.customer_name || c.trade_license_name || c.mobile_no || vta.route_name)
+                                         like '%' || :conRoute || '%')
+            and     vta.teritory_id= :terId
+            join    ASTHA_RETAILER ar on (ar.CONSUMER_ID = c.ID and ar.IS_ACTIVE = 1)
+            join    ASTHA_RETAILER_QUARTERS arq on arq.ASTHA_RETAILER_ID = ar.ID and arq.ACTIVE_STATUS = 1
+            and     arq.QUARTER_ID = :quarterId
+            join    ASTHA_CATEGORY ac on ar.ASTHA_CATEGORY_ID = ac.ID
+) ajfi
+left    join (select  distinct ast.ASTHA_RETAILER_ID
+            from    ASTHA_SALES_TARGET ast
+            join    ASTHA_YEAR_QUARTER ayq on ayq.ID = ast.ASTHA_QUARTER_ID
+            and     ayq.ID = :quarterId
+            ) fe
+            on ajfi.asthaRetailerId = fe.ASTHA_RETAILER_ID
+left join (select
+                    ASTHA_RETAILER_ID,
+                    ASTHA_YEAR_QUARTER_ID,
+                    APPROVE_STATUS,
+                    STATUS_UPDATE_DATE_TIME,
+                    STATUS_UPDATED_BY_USER_ID,
+                    CHECKED,
+                    month
+            from    ASTHA_POSM
+            where   ASTHA_YEAR_QUARTER_ID = :quarterId
+            ) posm
+            on (posm.ASTHA_RETAILER_ID = ajfi.asthaRetailerId and posm.month = :monthName)

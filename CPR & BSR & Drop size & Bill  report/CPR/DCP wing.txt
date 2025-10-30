@@ -1,0 +1,43 @@
+SELECT  
+        vta.wing_id wingId,
+        vta.wing_name wingName,
+        count(distinct vta.route_id) routeCount,
+        NVL(sum(fbo.outlet_quantity),0) serviceOutlet,
+        NVL(sum(mc.memo_count),0) memoCount,
+        round(case when (sum(fbo.outlet_quantity)) > 0 then (NVL(sum(mc.memo_count),0)/sum(fbo.outlet_quantity)) * 100 else 0 end) dcpCpr,
+        count(distinct sr.sales_rep_id) * :fromtoDayCount salesUnit,
+        NVL(sum(scsd.sync),0) sync,
+        NVL(sum(scsd.closed),0) closed
+FROM    v_teritory_all vta
+JOIN    sales_rep_teritory srt ON vta.route_id=srt.teritory_id
+JOIN    sales_rep sr ON srt.sales_rep_id=sr.id
+and     vta.route_name NOT LIKE 'TMA%'
+and     vta.route_name NOT LIKE 'PRIME%'
+and     vta.route_name NOT LIKE 'PRISON%'
+and     vta.route_name NOT LIKE 'SALES_MARKETING%'
+and     vta.wing_id like :wingId || '%'
+LEFT    JOIN (select  route_id,sum(outlet_quantity) outlet_quantity
+                from    FBO
+                where   fbo.outlet_quantity > 0
+                and     fbo.target_date BETWEEN to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                GROUP   by route_id
+            ) fbo ON vta.route_id=fbo.route_id
+LEFT    JOIN (  select  ct.teritory_id route_id,count(distinct im.inv_no) memo_count
+                from    invoice_main im
+                JOIN    invoice_items ii ON im.inv_no=ii.inv_no
+                JOIN    consumer_teritory ct ON im.consumer_id=ct.consumer_id
+                where   to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        BETWEEN to_date(:fromDate,'dd-mm-yyyy') AND to_date(:toDate,'dd-mm-yyyy')
+                and     im.inv_type='I'
+                and     ii.quantity > 0
+                GROUP   by ct.teritory_id
+            ) mc ON vta.route_id=mc.route_id
+LEFT    JOIN (select  sales_rep_id,sc.teritory_id route_id,
+                        count(case when sc.SALES_CLOSING_TIME is not null or sales_close_status !=0 then sales_rep_id end) sync,
+                        count(case when sc.PROCESS_COMPLETION_TIME is not null or sales_close_status not in (0,1) then sales_rep_id end) closed
+                from    sales_close_status_details sc
+                where   target_date BETWEEN to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                group   by sales_rep_id,sc.teritory_id) scsd 
+        ON (vta.route_id=scsd.route_id and sr.id=scsd.sales_rep_id)
+GROUP   by vta.wing_id,vta.wing_name
+ORDER   by vta.wing_id

@@ -1,0 +1,57 @@
+SELECT  wing_id,
+        wing_name,
+        division_id,
+        division_name,
+        sum(case when visit_frequency = 6 then nosofOutlet else 0 end) nosofOutlet6,
+        sum(case when visit_frequency = 3 then nosofOutlet else 0 end) nosofOutlet3,
+        sum(case when visit_frequency = 2 then nosofOutlet else 0 end) nosofOutlet2,
+        sum(nosofOutlet) totalNosofOutlet,
+        sum(case when visit_frequency = 6 then onlyAchConsumer else 0 end) onlyAchMemo6,
+        sum(case when visit_frequency = 3 then onlyAchConsumer else 0 end) onlyAchMemo3,
+        sum(case when visit_frequency = 2 then onlyAchConsumer else 0 end) onlyAchMemo2,
+        sum(onlyAchConsumer) totalOnlyAchMemo
+FROM(   
+        SELECT  
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_id,
+        vta.zone_name,
+        vta.route_id,
+        vta.route_name,
+        srt.visit_frequency,
+        count(ac.consumer_id) nosofOutlet,count(case when amis.ach_memo_sales >=amis.memo_target then ac.consumer_id else null end ) onlyAchConsumer,
+        sum(amis.ach_memo_sales) onlyAchMemo
+FROM    (SELECT * FROM v_teritory_all 
+        WHERE teritory_id IN (SELECT DISTINCT TERRITORY_ID FROM agami_territory)
+        and   (:wingId is null or wing_id = :wingId)
+        and   (:divisionId is null or division_id = :divisionId )
+        ) vta
+JOIN    sales_rep_teritory srt  ON vta.route_id = srt.teritory_id
+JOIN    consumer_teritory ct ON srt.teritory_id = ct.teritory_id
+JOIN    consumer c ON ct.consumer_id = c.id
+JOIN    agami_consumer ac ON c.id = ac.consumer_id
+JOIN    agami_monthly_invoice_summary amis ON ac.id = amis.agami_consumer_id
+AND     amis.product_id=7
+AND     amis.target_month = :targetMonth
+AND     ac.is_active = 1
+LEFT    JOIN (
+                    SELECT  ac.consumer_id,
+                    SUM(ii.quantity) totalSales
+            FROM    agami_consumer ac
+            JOIN    invoice_main partition(JAN_25) im ON ac.consumer_id = im.consumer_id
+            AND     ac.is_active = 1
+            JOIN    invoice_items partition(JAN_25) ii ON IM.inv_no = ii.inv_no
+            AND     ii.quantity > 0
+            AND     im.inv_type = 'I'
+		AND     ii.product_id=7
+            GROUP   BY ac.consumer_id) sale
+            ON ac.consumer_id = sale.consumer_id
+GROUP   BY vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name,vta.zone_id,
+        vta.zone_name,vta.route_id,vta.route_name,srt.visit_frequency
+)
+GROUP   BY wing_id,wing_name,division_id,division_name
+ORDER   BY wing_id,division_id

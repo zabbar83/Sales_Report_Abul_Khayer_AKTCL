@@ -1,0 +1,35 @@
+SELECT  
+        vta.wing_id wingId,
+        vta.wing_name wingName,
+        vta.division_id divisionId,
+        vta.division_name divisionName,
+        vta.teritory_id teritoryId,
+        vta.teritory_name teritoryName,
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        sr.sales_rep_id srId,
+        sr.sales_rep_name srName,
+        LISTAGG(vta.route_id, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeId,
+        LISTAGG(vta.route_name, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeName,
+        NVL(rph.rphPoint,0) redeemPoint
+FROM    appsm.v_teritory_all vta
+JOIN    appsm.sales_rep_teritory srt ON vta.route_id=srt.teritory_id
+JOIN    appsm.sales_rep sr ON srt.sales_rep_id=sr.id
+and     vta.route_name NOT LIKE 'TMA%'
+and     vta.route_name NOT LIKE 'PRIME%'
+and     vta.route_name NOT LIKE 'PRISON%'
+and     vta.route_name NOT LIKE 'SALES_MARKETING%'
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     sr.sales_rep_id like :srId || '%'
+LEFT    JOIN (select  sales_rep_id,sum(rph.redeem_point) rphPoint
+        from    appsm.pt_redeem_point_history rph
+        where   to_char(rph.add_date,'mm-yyyy')=:targetMonth
+        group   by  sales_rep_id
+            ) rph
+        ON srt.sales_rep_id=rph.sales_rep_id 
+group   by vta.wing_id ,vta.wing_name ,vta.division_id ,vta.division_name ,vta.teritory_id ,
+        vta.teritory_name ,vta.zone_id ,vta.zone_name ,sr.sales_rep_id ,sr.sales_rep_name,rph.rphPoint
+order   by vta.wing_id, vta.division_id, vta.teritory_id,vta.zone_id,sr.sales_rep_id

@@ -1,0 +1,81 @@
+WITH visit_data AS (
+    SELECT 
+        vta.wing_id, 
+        vta.wing_name, 
+        vta.division_id, 
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_id, 
+        vta.zone_name, 
+        vta.route_id, 
+        vta.route_name,
+        sr.sales_rep_name,
+        c.id AS consumer_id,
+        c.customer_name,
+        c.mobile_no,
+        c.trade_license_name,
+        MIN(CASE WHEN SV.status = 5 THEN SV.entry_time END)  entryTime,
+        MIN(CASE WHEN SV.status <> 5 THEN SV.entry_time END) AS exitTime,
+        MIN(CASE 
+                WHEN SV.status = 0 OR SV.status IS NULL THEN 'Not Visited'
+                WHEN SV.status = 1 THEN 'Sales'
+                WHEN SV.status = 2 THEN 'Stock Available'
+                WHEN SV.status = 3 THEN 'Closed'
+                WHEN SV.status = 4 THEN 'Other'
+            END) AS visitStatus
+    FROM 
+        appsm.v_teritory_all vta
+      JOIN appsm.consumer_teritory ct ON ct.teritory_id = vta.route_id
+        AND vta.route_id = ANY($P{routeId})
+       JOIN appsm.consumer c ON c.id = ct.consumer_id
+        AND c.status = 1
+        AND c.type NOT IN (0,9,11,14)
+        LEFT JOIN appsm.v_store_visit_and_buffer_sts sv ON SV.consumer_id = ct.consumer_id 
+            AND TO_CHAR(SV.entry_time, 'dd-mm-yyyy') = $P{visitDay}
+        JOIN appsm.sales_rep_teritory srt ON srt.teritory_id = vta.route_id
+        JOIN appsm.sales_rep sr ON sr.id = srt.sales_rep_id 
+    GROUP BY 
+        vta.wing_id, 
+        vta.wing_name, 
+        vta.division_id, 
+        vta.division_name, 
+        vta.teritory_id, 
+        vta.teritory_name, 
+        vta.zone_id, 
+        vta.zone_name, 
+        vta.route_id, 
+        vta.route_name, 
+        c.id, 
+        c.customer_name, 
+        c.mobile_no, 
+        c.trade_license_name,
+        sr.sales_rep_name
+),
+invoice_data AS (  
+    SELECT 
+        consumer_id, 
+        MIN(CASE 
+                WHEN account_head = 'Manual' THEN 'manualSales'
+            END) AS manualSales
+    FROM 
+        appsm.invoice_main PARTITION (SEP_24) im
+    WHERE 
+        account_head = 'Manual' 
+        AND TO_CHAR(im.txn_dt, 'dd-mm-yyyy') = $P{visitDay}
+    GROUP BY 
+        im.consumer_id
+)
+SELECT  
+    vd.route_name routeName,
+    vd.sales_rep_name srName,
+    vd.consumer_id,
+    vd.customer_name customerName,
+    vd.mobile_no  mobileNo,
+    vd.trade_license_name storeName,
+    vd.entryTime,
+    vd.exitTime,
+    COALESCE(inv.manualSales, vd.visitStatus) AS visitStatus 
+FROM 
+    visit_data vd
+    LEFT JOIN invoice_data inv ON vd.consumer_id = inv.consumer_id

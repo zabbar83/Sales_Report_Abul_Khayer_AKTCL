@@ -24,14 +24,14 @@ SELECT  p.product_cat_id catId,
         sum(case when to_char(im.txn_dt,'dd-mm-yyyy')= :toDate then ii.quantity else 0  end) dailySaleQuan,
         count(distinct ii.inv_no) totalMemoQuan,
         count(distinct (case when to_char(im.txn_dt,'dd-mm-yyyy')= :toDate then ii.inv_no else null end)) dailyMemoQuan,
-        NVL((sum (ii.quantity) / :dayCount) * :totalWorkingDay ,0) projectedVolume,     
+        NVL((sum (ii.quantity) / :dayCount) * :totalWorkingDay ,0) projectedVolume,
         sum(ii.quantity)/count(distinct ii.inv_no) totalVolumePerMemo
 FROM    v_teritory_all vta
 JOIN    consumer_teritory ct
         ON vta.route_id = ct.teritory_id
-JOIN    invoice_main im
+JOIN    invoice_main partition(MAY_24) im
         ON im.consumer_id = ct.consumer_id
-JOIN    invoice_items ii
+JOIN    invoice_items partition(MAY_24) ii
         ON im.inv_no = ii.inv_no
 AND     to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy')
         between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
@@ -59,20 +59,19 @@ JOIN    product_category pc
 where   stm.teritory_id IN(select distinct wing_id from v_teritory_all)
 and     p.product_id NOT IN (6)
 GROUP   by p.product_cat_id,pc.product_cat_name,p.product_desc
-
 ),
 
 serviceOutlet as
 (
 select  
-        NVL(sum(fb.outlet_quantity),0) totalServiceOutlet,
+       NVL(sum(fb.outlet_quantity), 0) totalServiceOutlet,
         sum(case when to_char(fb.target_date,'dd-mm-yyyy')= :toDate then fb.outlet_quantity else 0 end) dailyServiceOutlet      
 From    v_teritory_all vta
 JOIN    FBO fb
         ON fb.route_id = vta.route_id
 AND     to_date(to_char(fb.target_date,'dd-mm-yyyy'),'dd-mm-yyyy') 
         between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
-        and trim(to_char(fb.target_date,'Day')) != 'Friday')
+ and trim(to_char(fb.target_date,'Day')) != 'Friday') 
 
 SELECT  
         mt.catId catId,
@@ -80,24 +79,20 @@ SELECT
         mt.brand brand,
         NVL(t.dailyTargetQuan ,0) dailyTarget,
         NVL(s.dailySaleQuan ,0) dailyActual,
-        NVL(totalTargetQuan ,0) mTarget,
-        NVL(s.totalSaleQuan ,0) mActual,
-        NVL(mt.monthlyTarget ,0) pMonthlyTarget,
-        projectedVolume projectedVolume,
+        NVL(totalTargetQuan ,0) monthlyTarget,
+        NVL(s.totalSaleQuan ,0) monthlyActual,
+        NVL(mt.monthlyTarget ,0) proMonthlyTarget,
+        NVL(projectedVolume,0) projectedVolume,
         NVL(so.dailyServiceOutlet ,0) serviceOutlets,
         NVL(s.dailyMemoQuan ,0) dailyMemo,
         NVL(totalVolumePerMemo,0) monthlyVolumePerMemo,
         NVL(so.totalServiceOutlet ,0) fbo,
-        NVL(s.totalMemoQuan ,0) monthlyMemo,
-        NVL(s.totalSaleQuan/so.totalServiceOutlet,0) monthlyVolumePerUnit,
-        CASE
-            WHEN so.dailyServiceOutlet > 0 THEN s.dailySaleQuan/so.dailyServiceOutlet
-            ELSE 0
-        END dailyVolumePerUnit     
+        NVL(s.totalMemoQuan ,0) monthlyMemo
 From    monthTarget mt
 LEFT    JOIN target t
         ON mt.brand=t.brand
 LEFT    JOIN sales s
         ON mt.brand = s.brand
 cross    JOIN serviceOutlet so
-ORDER   by mt.catId
+where mt.brand not like 'Rexon'
+ORDER   by mt.catId,mt.brand

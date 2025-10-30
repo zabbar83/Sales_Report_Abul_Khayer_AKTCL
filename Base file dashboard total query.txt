@@ -1,0 +1,153 @@
+--count teritory
+select  totalTeritory,
+        targetSet,
+        targetNotSet,
+        divisionPending divPen,
+        divisionAccept-(wingAccept+wingReject) divAcc,
+        divisionReject divRej,
+        wingAccept-(adminAccept+adminReject) wingAcc,
+        wingReject wingRej,
+        adminAccept adminAcc,
+        wingAccept-adminAccept adminRej
+from
+(select  count(v.teritory_id) totalTeritory,
+        count(case when mbfl.PRESENT_STATUS=1 then mbfl.teritory_id else null end) targetSet,
+        count(v.teritory_id)-count(case when mbfl.PRESENT_STATUS=1 then mbfl.teritory_id else null end) targetNotSet,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status =1 then mbfl.id else null end) adminAccept,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status =2 then mbfl.id else null end) adminReject,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =1 then mbfl.id else null end) wingAccept,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =2 then mbfl.id else null end) wingReject,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =0 then mbfl.id else null end) divisionPending,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =1 then mbfl.id else null end) divisionAccept,
+        count(case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =2 then mbfl.id else null end) divisionReject
+from    (select distinct teritory_id from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth
+)
+;
+
+--target set ter list
+select  targetSetTerId terId,targetSetTerName terName
+from
+(select  case when mbfl.PRESENT_STATUS=1 then v.teritory_id end targetSetTerId,
+        case when mbfl.PRESENT_STATUS=1 then v.teritory_Name end targetSetTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+JOIN    monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+where   targetSetTerId is not null
+order   by targetSetTerId
+;
+
+
+
+--target not set ter list
+select  notSetTerId terId,notSetTerName terName
+from(select  case when mbfl.teritory_id is null then v.teritory_id end notSetTerId,
+        case when mbfl.teritory_id is null then v.teritory_Name end notSetTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN (select teritory_id from monthly_batch_file_log where target_month=:targetMonth and PRESENT_STATUS=1) mbfl
+        on v.teritory_id=mbfl.teritory_id)
+where   notSetTerId is not null
+order   by notSetTerId
+;
+
+
+--div pending ter list
+select  pendingTerId terId,pendingTerName terName
+from
+(select  case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =0 then v.teritory_id end pendingTerId,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =0 then v.teritory_Name end pendingTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+JOIN    monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+where   pendingTerId is not null
+order   by pendingTerId
+;
+
+
+-- div accept ter id
+select  id terId,terName
+from (
+select  case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =1 then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =1 then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth
+minus
+select  case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS in(1,2) then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS in(1,2) then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+;
+
+
+--div reject ter list
+select  rejectTerId terId,rejectTerName terName
+from
+(select  case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =2 then v.teritory_id end rejectTerId,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.DIV_APPROVE_STATUS =2 then v.teritory_Name end rejectTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+JOIN    monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+where   rejectTerId is not null
+order   by rejectTerId
+;
+
+
+-- wing accept ter id
+select  id terId,terName
+from (
+select  case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =1 then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =1 then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth
+minus
+select  case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status in(1,2) then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status in(1,2) then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+;
+
+
+--wing reject ter list
+select  rejectTerId terId,rejectTerName terName
+from
+(select  case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =2 then v.teritory_id end rejectTerId,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =2 then v.teritory_Name end rejectTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+JOIN    monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+where   rejectTerId is not null
+order   by rejectTerId
+;
+
+
+-- admin reject ter id
+select  id terId,terName
+from (select  case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =1 then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.WIN_APPROVE_STATUS =1 then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth
+minus
+select  case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status in(1) then mbfl.teritory_id else null end id,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status in(1) then v.teritory_name else null end terName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+LEFT    JOIN monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+;
+
+
+--admin accept ter list
+select  acceptTerId terId,acceptTerName terName
+from
+(select  case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status =1 then v.teritory_id end acceptTerId,
+        case when mbfl.PRESENT_STATUS=1 and mbfl.admin_approve_status =1 then v.teritory_Name end acceptTerName
+from    (select distinct teritory_id,teritory_name from v_teritory_all) v
+JOIN    monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+and     mbfl.target_month=:targetMonth)
+where   acceptTerId is not null
+order   by acceptTerId

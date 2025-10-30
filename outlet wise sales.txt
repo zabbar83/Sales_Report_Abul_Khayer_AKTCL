@@ -1,0 +1,52 @@
+select  vta.WING_NAME wingName ,
+        vta.wing_id wingId,
+        vta.DIVISION_NAME divisionName,
+        vta.division_id divisionId,
+        vta.TERITORY_NAME teritoryName,
+        vta.teritory_id teritoryId,
+        vta.ZONE_NAME zoneName,
+        vta.zone_id zoneId,
+        vta.ROUTE_NAME routeName , 
+        vta.ROUTE_ID routeId,
+        c.TRADE_LICENSE_NAME outletName,
+        c.CONSUMER_CODE outletId,
+        sum(case when ii.product_id=1 then ii.quantity else 0 end) rv10s,
+        sum(case when ii.product_id=2 then ii.quantity else 0 end) rv20s,
+        sum(case when ii.product_id=3 then ii.quantity else 0 end) rexon10s,
+        sum(case when ii.product_id=4 then ii.quantity else 0 end) msb10s,
+        sum(case when ii.product_id=5 then ii.quantity else 0 end) msb20s,
+        sum(case when ii.product_id=6 then ii.quantity else 0 end) smKing10s,
+        sum(case when ii.product_id=11 then ii.quantity else 0 end) ri10s,
+        sum(case when ii.product_id=12 then ii.quantity else 0 end) ri20s,
+        sum(case when ii.product_id=13 then ii.quantity else 0 end) rb10s,
+        sum(case when ii.product_id=14 then ii.quantity else 0 end) rb20s,
+        sum(case when ii.product_id=16 then ii.quantity else 0 end) smAmerican10s,
+        sum(case when ii.product_id=17 then ii.quantity else 0 end) smAmerican20s,
+        sum(case when ii.product_id=18 then ii.quantity else 0 end) smTurkish10s,
+        sum(case when ii.product_id=19 then ii.quantity else 0 end) smTurkish20s,
+        sum(case when ii.product_id=20 then ii.quantity else 0 end) smBrazilian10s,
+        sum(case when ii.product_id=21 then ii.quantity else 0 end) smBrazilian20s,
+        sum(case when ii.product_id=22 then ii.quantity else 0 end) bd10s,
+        sum(case when ii.product_id=23 then ii.quantity else 0 end) bd20s,
+        
+        sum(case when ii.product_id=7 then ii.quantity else 0 end) sab,
+        sum(case when ii.product_id=8 then ii.quantity else 0 end) eab,
+        sum(case when ii.product_id=15 then ii.quantity else 0 end) sab12s,
+        
+        sum(case when ii.product_id=9 then ii.quantity else 0 end) flameBox,
+        sum(case when ii.product_id=10 then ii.quantity else 0 end) salmon,
+        sum(case when ii.product_id=24 then ii.quantity else 0 end) aster
+        
+From    appsm.v_teritory_all vta
+JOIN    appsm.consumer_teritory ct ON vta.route_id=ct.teritory_id
+JOIN    appsm.consumer c ON c.id=ct.consumer_id
+LEFT    JOIN appsm.invoice_main PARTITION (MAR_24) im ON im.consumer_id=ct.consumer_id
+AND     im.inv_type = 'I'
+AND     to_char(im.txn_dt,'dd-mm-yyyy')=:targetDate
+LEFT    JOIN appsm.invoice_items PARTITION (MAR_24) ii ON im.inv_no=ii.inv_no
+AND     ii.quantity > 0
+GROUP   BY vta.WING_NAME ,vta.wing_id,vta.DIVISION_NAME ,vta.division_id,vta.TERITORY_NAME ,
+        vta.teritory_id,vta.ZONE_NAME ,vta.zone_id,vta.ROUTE_NAME , vta.ROUTE_ID,c.TRADE_LICENSE_NAME ,
+        c.CONSUMER_CODE
+ORDER   by vta.wing_id,vta.division_id,vta.teritory_id,vta.zone_id,vta.ROUTE_ID,c.CONSUMER_CODE
+

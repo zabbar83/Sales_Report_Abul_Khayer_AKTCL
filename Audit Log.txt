@@ -1,0 +1,14 @@
+select 
+        r.role,
+        substr(al.add_date_time,0,9) reportDate,
+        to_char(al.add_date_time,'HH.MI.SS AM') reportTime,
+        ai.description reportName
+from    API_INFO ai
+JOIN    audit_log al on ai.api=al.request_url
+AND     al.add_date_time BETWEEN :fromDate || ' 12.00.00.000000000 AM' and :toDate || ' 11.59.59.999999999 PM'
+JOIN    users ur on al.user_name=ur.user_name
+AND     ur.user_name=:userName
+JOIN    users_roles usr on ur.user_id=usr.users_user_id
+JOIN    role r on usr.roles_id=r.id
+AND     r.id =:roleId
+Order   by al.add_date_time desc

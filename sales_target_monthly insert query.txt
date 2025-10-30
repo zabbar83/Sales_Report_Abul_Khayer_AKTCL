@@ -1,0 +1,38 @@
+--INSERT INTO SALES_TARGET_MONTHLY 
+select  (select max(ID) ID from appsm.sales_target_monthly) + ROW_NUMBER() OVER (ORDER BY (select max(ID) ID from appsm.sales_target_monthly)) ID,
+        cast(current_timestamp as timestamp) ADD_DATE,'01958075571' ADD_USER, '' MOD_DATE, '' MOD_USER, MONTH_NAME, QUANTITY, PRODUCT_ID, TERITORY_ID
+from(
+select  v.route_id TERITORY_ID,srmt.MONTH_NAME MONTH_NAME,srmt.product_id PRODUCT_ID,quantity QUANTITY
+from    appsm.v_teritory_all v
+JOIN    appsm.sales_rep_monthly_target srmt
+        on srmt.route_id=v.route_id
+where   srmt.MONTH_NAME=:monthName
+UNION ALL
+select  v.zone_id TERITORY_ID,srmt.MONTH_NAME MONTH_NAME,srmt.product_id PRODUCT_ID,sum(quantity) QUANTITY
+from    appsm.v_teritory_all v
+JOIN    appsm.sales_rep_monthly_target srmt
+        on srmt.route_id=v.route_id
+where   srmt.MONTH_NAME=:monthName
+GROUP   BY v.zone_id,srmt.MONTH_NAME,srmt.product_id
+UNION ALL
+select  v.teritory_id TERITORY_ID,srmt.MONTH_NAME MONTH_NAME,srmt.product_id PRODUCT_ID,sum(quantity) QUANTITY
+from    appsm.v_teritory_all v
+JOIN    appsm.sales_rep_monthly_target srmt
+        on srmt.route_id=v.route_id
+where   srmt.MONTH_NAME=:monthName
+GROUP   BY v.teritory_id,srmt.MONTH_NAME,srmt.product_id
+UNION ALL
+select  v.division_id TERITORY_ID,srmt.MONTH_NAME MONTH_NAME,srmt.product_id PRODUCT_ID,sum(quantity) QUANTITY
+from    appsm.v_teritory_all v
+JOIN    appsm.sales_rep_monthly_target srmt
+        on srmt.route_id=v.route_id
+where   srmt.MONTH_NAME=:monthName
+GROUP   BY v.division_id,srmt.MONTH_NAME,srmt.product_id
+UNION ALL
+select  v.wing_id TERITORY_ID,srmt.MONTH_NAME MONTH_NAME,srmt.product_id PRODUCT_ID,sum(quantity) QUANTITY
+from    appsm.v_teritory_all v
+JOIN    appsm.sales_rep_monthly_target srmt
+        on srmt.route_id=v.route_id
+where   srmt.MONTH_NAME=:monthName
+GROUP   BY v.wing_id,srmt.MONTH_NAME,srmt.product_id
+)

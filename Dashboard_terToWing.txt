@@ -109,4 +109,5 @@ LEFT    JOIN target t
 LEFT    JOIN sales s
         ON mt.brand = s.brand
 cross    JOIN serviceOutlet so
-ORDER   by mt.catId
+where mt.brand not like 'Rexon'
+ORDER   by mt.catId,mt.brand

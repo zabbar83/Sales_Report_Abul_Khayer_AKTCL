@@ -1,0 +1,215 @@
+WITH base_dates AS (
+    SELECT 
+        :targetMonth AS first_of_month,
+        LAST_DAY(:targetMonth) AS last_of_month
+    FROM dual
+),
+
+ao AS (
+    SELECT *
+    FROM (
+        SELECT 
+            vta.wing_id,
+            vta.wing_name,
+            vta.division_id,
+            vta.division_name,
+            vta.teritory_id,
+            vta.teritory_name,
+            vta.route_id,
+            vta.route_name,
+            TO_CHAR(f.target_date, 'DD') AS day_num,
+            f.outlet_quantity AS outlet_qty
+        FROM appsm.v_teritory_all vta
+        JOIN appsm.fbo f
+          ON vta.route_id = f.route_id
+        AND vta.wing_id = ANY(:wingId)
+        AND vta.division_id = ANY(:divisionId)
+        AND vta.teritory_id = ANY(:teritoryId)
+        AND vta.zone_id = ANY(:zoneId)
+        AND vta.route_id = ANY(:routeId)
+        JOIN base_dates b
+          ON f.target_date >= b.first_of_month
+         AND f.target_date <  b.last_of_month + 1
+        WHERE vta.zone_name NOT LIKE 'TMA%'
+          AND vta.zone_name NOT LIKE 'PRIME%'
+    )
+    PIVOT (
+        SUM(outlet_qty)
+        FOR day_num IN (
+            '01' AS A01,'02' AS A02,'03' AS A03,'04' AS A04,'05' AS A05,
+            '06' AS A06,'07' AS A07,'08' AS A08,'09' AS A09,'10' AS A10,
+            '11' AS A11,'12' AS A12,'13' AS A13,'14' AS A14,'15' AS A15,
+            '16' AS A16,'17' AS A17,'18' AS A18,'19' AS A19,'20' AS A20,
+            '21' AS A21,'22' AS A22,'23' AS A23,'24' AS A24,'25' AS A25,
+            '26' AS A26,'27' AS A27,'28' AS A28,'29' AS A29,'30' AS A30,'31' AS A31
+        )
+    )
+),
+visits_union AS (
+    SELECT sales_rep_id, consumer_id, entry_time, status, target_date
+    FROM appsm.store_visit_buffer WHERE target_date BETWEEN  :targetMonth AND LAST_DAY(:targetMonth)
+    UNION ALL
+    SELECT sales_rep_id, consumer_id, entry_time, status, target_date
+    FROM appsm.store_visit PARTITION (JUN_25)
+    UNION ALL
+    SELECT sales_rep_id, consumer_id, entry_time, status, target_date
+    FROM appsm.store_visit_hist PARTITION (JUN_25)
+),
+vs AS (
+    SELECT *
+    FROM (
+        SELECT
+            vta.wing_id,
+            vta.wing_name,
+            vta.division_id,
+            vta.division_name,
+            vta.teritory_id,
+            vta.teritory_name,
+            vta.route_id,
+            vta.route_name,
+            TO_CHAR(v.entry_time, 'DD') AS day_num,
+            v.status AS visit_status,
+            COUNT(DISTINCT v.consumer_id || TO_CHAR(v.entry_time,'YYYYMMDDHH24MI')) AS visit_cnt
+        FROM appsm.v_teritory_all vta
+        JOIN appsm.consumer_teritory ct
+          ON ct.teritory_id = vta.route_id
+        AND vta.wing_id = ANY(:wingId)
+        AND vta.division_id = ANY(:divisionId)
+        AND vta.teritory_id = ANY(:teritoryId)
+        AND vta.zone_id = ANY(:zoneId)
+        AND vta.route_id = ANY(:routeId)
+        JOIN visits_union v
+          ON v.consumer_id = ct.consumer_id
+        JOIN base_dates b
+          ON v.entry_time >= b.first_of_month
+         AND v.entry_time <  b.last_of_month + 1
+        WHERE vta.zone_name NOT LIKE 'TMA%'
+          AND vta.zone_name NOT LIKE 'PRIME%'
+        GROUP BY 
+            vta.wing_id, vta.wing_name, vta.division_id, vta.division_name,vta.teritory_id,
+            vta.teritory_name,vta.route_id,vta.route_name,
+            TO_CHAR(v.entry_time, 'DD'), v.status
+    )
+    PIVOT (
+        SUM(visit_cnt)
+        FOR (visit_status, day_num) IN (
+            (1,'01') AS s1_01, (2,'01') AS s2_01, (3,'01') AS s3_01, (4,'01') AS s4_01,
+            (1,'02') AS s1_02, (2,'02') AS s2_02, (3,'02') AS s3_02, (4,'02') AS s4_02,
+            (1,'03') AS s1_03, (2,'03') AS s2_03, (3,'03') AS s3_03, (4,'03') AS s4_03,
+            (1,'04') AS s1_04, (2,'04') AS s2_04, (3,'04') AS s3_04, (4,'04') AS s4_04,
+            (1,'05') AS s1_05, (2,'05') AS s2_05, (3,'05') AS s3_05, (4,'05') AS s4_05,
+            (1,'06') AS s1_06, (2,'06') AS s2_06, (3,'06') AS s3_06, (4,'06') AS s4_06,
+            (1,'07') AS s1_07, (2,'07') AS s2_07, (3,'07') AS s3_07, (4,'07') AS s4_07,
+            (1,'08') AS s1_08, (2,'08') AS s2_08, (3,'08') AS s3_08, (4,'08') AS s4_08,
+            (1,'09') AS s1_09, (2,'09') AS s2_09, (3,'09') AS s3_09, (4,'09') AS s4_09,
+            (1,'10') AS s1_10, (2,'10') AS s2_10, (3,'10') AS s3_10, (4,'10') AS s4_10,
+            (1,'11') AS s1_11, (2,'11') AS s2_11, (3,'11') AS s3_11, (4,'11') AS s4_11,
+            (1,'12') AS s1_12, (2,'12') AS s2_12, (3,'12') AS s3_12, (4,'12') AS s4_12,
+            (1,'13') AS s1_13, (2,'13') AS s2_13, (3,'13') AS s3_13, (4,'13') AS s4_13,
+            (1,'14') AS s1_14, (2,'14') AS s2_14, (3,'14') AS s3_14, (4,'14') AS s4_14,
+            (1,'15') AS s1_15, (2,'15') AS s2_15, (3,'15') AS s3_15, (4,'15') AS s4_15,
+            (1,'16') AS s1_16, (2,'16') AS s2_16, (3,'16') AS s3_16, (4,'16') AS s4_16,
+            (1,'17') AS s1_17, (2,'17') AS s2_17, (3,'17') AS s3_17, (4,'17') AS s4_17,
+            (1,'18') AS s1_18, (2,'18') AS s2_18, (3,'18') AS s3_18, (4,'18') AS s4_18,
+            (1,'19') AS s1_19, (2,'19') AS s2_19, (3,'19') AS s3_19, (4,'19') AS s4_19,
+            (1,'20') AS s1_20, (2,'20') AS s2_20, (3,'20') AS s3_20, (4,'20') AS s4_20,
+            (1,'21') AS s1_21, (2,'21') AS s2_21, (3,'21') AS s3_21, (4,'21') AS s4_21,
+            (1,'22') AS s1_22, (2,'22') AS s2_22, (3,'22') AS s3_22, (4,'22') AS s4_22,
+            (1,'23') AS s1_23, (2,'23') AS s2_23, (3,'23') AS s3_23, (4,'23') AS s4_23,
+            (1,'24') AS s1_24, (2,'24') AS s2_24, (3,'24') AS s3_24, (4,'24') AS s4_24,
+            (1,'25') AS s1_25, (2,'25') AS s2_25, (3,'25') AS s3_25, (4,'25') AS s4_25,
+            (1,'26') AS s1_26, (2,'26') AS s2_26, (3,'26') AS s3_26, (4,'26') AS s4_26,
+            (1,'27') AS s1_27, (2,'27') AS s2_27, (3,'27') AS s3_27, (4,'27') AS s4_27,
+            (1,'28') AS s1_28, (2,'28') AS s2_28, (3,'28') AS s3_28, (4,'28') AS s4_28,
+            (1,'29') AS s1_29, (2,'29') AS s2_29, (3,'29') AS s3_29, (4,'29') AS s4_29,
+            (1,'30') AS s1_30, (2,'30') AS s2_30, (3,'30') AS s3_30, (4,'30') AS s4_30,
+            (1,'31') AS s1_31, (2,'31') AS s2_31, (3,'31') AS s3_31, (4,'31') AS s4_31
+        )
+    )
+)
+
+SELECT 
+    ao.wing_id wingId,
+    ao.wing_name wingName,
+    ao.division_id divisionId,
+    ao.division_name divisionName,
+    ao.teritory_id teritoryId,
+    ao.teritory_name teritoryName,
+    ao.route_id routeId,
+    ao.route_name routeName,
+
+    NVL(ao.A01,0) AS ss1_01, NVL(ao.A02,0) AS ss1_02, NVL(ao.A03,0) AS ss1_03, NVL(ao.A04,0) AS ss1_04, NVL(ao.A05,0) AS ss1_05,
+    NVL(ao.A06,0) AS ss1_06, NVL(ao.A07,0) AS ss1_07, NVL(ao.A08,0) AS ss1_08, NVL(ao.A09,0) AS ss1_09, NVL(ao.A10,0) AS ss1_10,
+    NVL(ao.A11,0) AS ss1_11, NVL(ao.A12,0) AS ss1_12, NVL(ao.A13,0) AS ss1_13, NVL(ao.A14,0) AS ss1_14, NVL(ao.A15,0) AS ss1_15,
+    NVL(ao.A16,0) AS ss1_16, NVL(ao.A17,0) AS ss1_17, NVL(ao.A18,0) AS ss1_18, NVL(ao.A19,0) AS ss1_19, NVL(ao.A20,0) AS ss1_20,
+    NVL(ao.A21,0) AS ss1_21, NVL(ao.A22,0) AS ss1_22, NVL(ao.A23,0) AS ss1_23, NVL(ao.A24,0) AS ss1_24, NVL(ao.A25,0) AS ss1_25,
+    NVL(ao.A26,0) AS ss1_26, NVL(ao.A27,0) AS ss1_27, NVL(ao.A28,0) AS ss1_28, NVL(ao.A29,0) AS ss1_29, NVL(ao.A30,0) AS ss1_30, NVL(ao.A31,0) AS ss1_31,
+
+    NVL(vs.s1_01,0) AS s1_1, NVL(vs.s2_01,0) AS s2_1, NVL(vs.s3_01,0) AS s3_1, NVL(vs.s4_01,0) AS s4_1,
+    NVL(vs.s1_02,0) AS s1_2, NVL(vs.s2_02,0) AS s2_2, NVL(vs.s3_02,0) AS s3_2, NVL(vs.s4_02,0) AS s4_2,
+    NVL(vs.s1_03,0) AS s1_3, NVL(vs.s2_03,0) AS s2_3, NVL(vs.s3_03,0) AS s3_3, NVL(vs.s4_03,0) AS s4_3,
+    NVL(vs.s1_04,0) AS s1_4, NVL(vs.s2_04,0) AS s2_4, NVL(vs.s3_04,0) AS s3_4, NVL(vs.s4_04,0) AS s4_4,
+    NVL(vs.s1_05,0) AS s1_5, NVL(vs.s2_05,0) AS s2_5, NVL(vs.s3_05,0) AS s3_5, NVL(vs.s4_05,0) AS s4_5,
+    NVL(vs.s1_06,0) AS s1_6, NVL(vs.s2_06,0) AS s2_6, NVL(vs.s3_06,0) AS s3_6, NVL(vs.s4_06,0) AS s4_6,
+    NVL(vs.s1_07,0) AS s1_7, NVL(vs.s2_07,0) AS s2_7, NVL(vs.s3_07,0) AS s3_7, NVL(vs.s4_07,0) AS s4_7,
+    NVL(vs.s1_08,0) AS s1_8, NVL(vs.s2_08,0) AS s2_8, NVL(vs.s3_08,0) AS s3_8, NVL(vs.s4_08,0) AS s4_8,
+    NVL(vs.s1_09,0) AS s1_9, NVL(vs.s2_09,0) AS s2_9, NVL(vs.s3_09,0) AS s3_9, NVL(vs.s4_09,0) AS s4_9,
+    NVL(vs.s1_10,0) AS s1_10, NVL(vs.s2_10,0) AS s2_10, NVL(vs.s3_10,0) AS s3_10, NVL(vs.s4_10,0) AS s4_10,
+    NVL(vs.s1_11,0) AS s1_11, NVL(vs.s2_11,0) AS s2_11, NVL(vs.s3_11,0) AS s3_11, NVL(vs.s4_11,0) AS s4_11,
+    NVL(vs.s1_12,0) AS s1_12, NVL(vs.s2_12,0) AS s2_12, NVL(vs.s3_12,0) AS s3_12, NVL(vs.s4_12,0) AS s4_12,
+    NVL(vs.s1_13,0) AS s1_13, NVL(vs.s2_13,0) AS s2_13, NVL(vs.s3_13,0) AS s3_13, NVL(vs.s4_13,0) AS s4_13,
+    NVL(vs.s1_14,0) AS s1_14, NVL(vs.s2_14,0) AS s2_14, NVL(vs.s3_14,0) AS s3_14, NVL(vs.s4_14,0) AS s4_14,
+    NVL(vs.s1_15,0) AS s1_15, NVL(vs.s2_15,0) AS s2_15, NVL(vs.s3_15,0) AS s3_15, NVL(vs.s4_15,0) AS s4_15,
+    NVL(vs.s1_16,0) AS s1_16, NVL(vs.s2_16,0) AS s2_16, NVL(vs.s3_16,0) AS s3_16, NVL(vs.s4_16,0) AS s4_16,
+    NVL(vs.s1_17,0) AS s1_17, NVL(vs.s2_17,0) AS s2_17, NVL(vs.s3_17,0) AS s3_17, NVL(vs.s4_17,0) AS s4_17,
+    NVL(vs.s1_18,0) AS s1_18, NVL(vs.s2_18,0) AS s2_18, NVL(vs.s3_18,0) AS s3_18, NVL(vs.s4_18,0) AS s4_18,
+    NVL(vs.s1_19,0) AS s1_19, NVL(vs.s2_19,0) AS s2_19, NVL(vs.s3_19,0) AS s3_19, NVL(vs.s4_19,0) AS s4_19,
+    NVL(vs.s1_20,0) AS s1_20, NVL(vs.s2_20,0) AS s2_20, NVL(vs.s3_20,0) AS s3_20, NVL(vs.s4_20,0) AS s4_20,
+    NVL(vs.s1_21,0) AS s1_21, NVL(vs.s2_21,0) AS s2_21, NVL(vs.s3_21,0) AS s3_21, NVL(vs.s4_21,0) AS s4_21,
+    NVL(vs.s1_22,0) AS s1_22, NVL(vs.s2_22,0) AS s2_22, NVL(vs.s3_22,0) AS s3_22, NVL(vs.s4_22,0) AS s4_22,
+    NVL(vs.s1_23,0) AS s1_23, NVL(vs.s2_23,0) AS s2_23, NVL(vs.s3_23,0) AS s3_23, NVL(vs.s4_23,0) AS s4_23,
+    NVL(vs.s1_24,0) AS s1_24, NVL(vs.s2_24,0) AS s2_24, NVL(vs.s3_24,0) AS s3_24, NVL(vs.s4_24,0) AS s4_24,
+    NVL(vs.s1_25,0) AS s1_25, NVL(vs.s2_25,0) AS s2_25, NVL(vs.s3_25,0) AS s3_25, NVL(vs.s4_25,0) AS s4_25,
+    NVL(vs.s1_26,0) AS s1_26, NVL(vs.s2_26,0) AS s2_26, NVL(vs.s3_26,0) AS s3_26, NVL(vs.s4_26,0) AS s4_26,
+    NVL(vs.s1_27,0) AS s1_27, NVL(vs.s2_27,0) AS s2_27, NVL(vs.s3_27,0) AS s3_27, NVL(vs.s4_27,0) AS s4_27,
+    NVL(vs.s1_28,0) AS s1_28, NVL(vs.s2_28,0) AS s2_28, NVL(vs.s3_28,0) AS s3_28, NVL(vs.s4_28,0) AS s4_28,
+    NVL(vs.s1_29,0) AS s1_29, NVL(vs.s2_29,0) AS s2_29, NVL(vs.s3_29,0) AS s3_29, NVL(vs.s4_29,0) AS s4_29,
+    NVL(vs.s1_30,0) AS s1_30, NVL(vs.s2_30,0) AS s2_30, NVL(vs.s3_30,0) AS s3_30, NVL(vs.s4_30,0) AS s4_30,
+    NVL(vs.s1_31,0) AS s1_31, NVL(vs.s2_31,0) AS s2_31, NVL(vs.s3_31,0) AS s3_31, NVL(vs.s4_31,0) AS s4_31,
+
+    (NVL(ao.A01,0) - (NVL(vs.s1_01,0)+NVL(vs.s2_01,0)+NVL(vs.s3_01,0)+NVL(vs.s4_01,0))) AS s5_1,
+    (NVL(ao.A02,0) - (NVL(vs.s1_02,0)+NVL(vs.s2_02,0)+NVL(vs.s3_02,0)+NVL(vs.s4_02,0))) AS s5_2,
+    (NVL(ao.A03,0) - (NVL(vs.s1_03,0)+NVL(vs.s2_03,0)+NVL(vs.s3_03,0)+NVL(vs.s4_03,0))) AS s5_3,
+    (NVL(ao.A04,0) - (NVL(vs.s1_04,0)+NVL(vs.s2_04,0)+NVL(vs.s3_04,0)+NVL(vs.s4_04,0))) AS s5_4,
+    (NVL(ao.A05,0) - (NVL(vs.s1_05,0)+NVL(vs.s2_05,0)+NVL(vs.s3_05,0)+NVL(vs.s4_05,0))) AS s5_5,
+    (NVL(ao.A06,0) - (NVL(vs.s1_06,0)+NVL(vs.s2_06,0)+NVL(vs.s3_06,0)+NVL(vs.s4_06,0))) AS s5_6,
+    (NVL(ao.A07,0) - (NVL(vs.s1_07,0)+NVL(vs.s2_07,0)+NVL(vs.s3_07,0)+NVL(vs.s4_07,0))) AS s5_7,
+    (NVL(ao.A08,0) - (NVL(vs.s1_08,0)+NVL(vs.s2_08,0)+NVL(vs.s3_08,0)+NVL(vs.s4_08,0))) AS s5_8,
+    (NVL(ao.A09,0) - (NVL(vs.s1_09,0)+NVL(vs.s2_09,0)+NVL(vs.s3_09,0)+NVL(vs.s4_09,0))) AS s5_9,
+    (NVL(ao.A10,0) - (NVL(vs.s1_10,0)+NVL(vs.s2_10,0)+NVL(vs.s3_10,0)+NVL(vs.s4_10,0))) AS s5_10,
+    (NVL(ao.A11,0) - (NVL(vs.s1_11,0)+NVL(vs.s2_11,0)+NVL(vs.s3_11,0)+NVL(vs.s4_11,0))) AS s5_11,
+    (NVL(ao.A12,0) - (NVL(vs.s1_12,0)+NVL(vs.s2_12,0)+NVL(vs.s3_12,0)+NVL(vs.s4_12,0))) AS s5_12,
+    (NVL(ao.A13,0) - (NVL(vs.s1_13,0)+NVL(vs.s2_13,0)+NVL(vs.s3_13,0)+NVL(vs.s4_13,0))) AS s5_13,
+    (NVL(ao.A14,0) - (NVL(vs.s1_14,0)+NVL(vs.s2_14,0)+NVL(vs.s3_14,0)+NVL(vs.s4_14,0))) AS s5_14,
+    (NVL(ao.A15,0) - (NVL(vs.s1_15,0)+NVL(vs.s2_15,0)+NVL(vs.s3_15,0)+NVL(vs.s4_15,0))) AS s5_15,
+    (NVL(ao.A16,0) - (NVL(vs.s1_16,0)+NVL(vs.s2_16,0)+NVL(vs.s3_16,0)+NVL(vs.s4_16,0))) AS s5_16,
+    (NVL(ao.A17,0) - (NVL(vs.s1_17,0)+NVL(vs.s2_17,0)+NVL(vs.s3_17,0)+NVL(vs.s4_17,0))) AS s5_17,
+    (NVL(ao.A18,0) - (NVL(vs.s1_18,0)+NVL(vs.s2_18,0)+NVL(vs.s3_18,0)+NVL(vs.s4_18,0))) AS s5_18,
+    (NVL(ao.A19,0) - (NVL(vs.s1_19,0)+NVL(vs.s2_19,0)+NVL(vs.s3_19,0)+NVL(vs.s4_19,0))) AS s5_19,
+    (NVL(ao.A20,0) - (NVL(vs.s1_20,0)+NVL(vs.s2_20,0)+NVL(vs.s3_20,0)+NVL(vs.s4_20,0))) AS s5_20,
+    (NVL(ao.A21,0) - (NVL(vs.s1_21,0)+NVL(vs.s2_21,0)+NVL(vs.s3_21,0)+NVL(vs.s4_21,0))) AS s5_21,
+    (NVL(ao.A22,0) - (NVL(vs.s1_22,0)+NVL(vs.s2_22,0)+NVL(vs.s3_22,0)+NVL(vs.s4_22,0))) AS s5_22,
+    (NVL(ao.A23,0) - (NVL(vs.s1_23,0)+NVL(vs.s2_23,0)+NVL(vs.s3_23,0)+NVL(vs.s4_23,0))) AS s5_23,
+    (NVL(ao.A24,0) - (NVL(vs.s1_24,0)+NVL(vs.s2_24,0)+NVL(vs.s3_24,0)+NVL(vs.s4_24,0))) AS s5_24,
+    (NVL(ao.A25,0) - (NVL(vs.s1_25,0)+NVL(vs.s2_25,0)+NVL(vs.s3_25,0)+NVL(vs.s4_25,0))) AS s5_25,
+    (NVL(ao.A26,0) - (NVL(vs.s1_26,0)+NVL(vs.s2_26,0)+NVL(vs.s3_26,0)+NVL(vs.s4_26,0))) AS s5_26,
+    (NVL(ao.A27,0) - (NVL(vs.s1_27,0)+NVL(vs.s2_27,0)+NVL(vs.s3_27,0)+NVL(vs.s4_27,0))) AS s5_27,
+    (NVL(ao.A28,0) - (NVL(vs.s1_28,0)+NVL(vs.s2_28,0)+NVL(vs.s3_28,0)+NVL(vs.s4_28,0))) AS s5_28,
+    (NVL(ao.A29,0) - (NVL(vs.s1_29,0)+NVL(vs.s2_29,0)+NVL(vs.s3_29,0)+NVL(vs.s4_29,0))) AS s5_29,
+    (NVL(ao.A30,0) - (NVL(vs.s1_30,0)+NVL(vs.s2_30,0)+NVL(vs.s3_30,0)+NVL(vs.s4_30,0))) AS s5_30,
+    (NVL(ao.A31,0) - (NVL(vs.s1_31,0)+NVL(vs.s2_31,0)+NVL(vs.s3_31,0)+NVL(vs.s4_31,0))) AS s5_31
+
+FROM ao
+LEFT JOIN vs
+ON ao.route_id = vs.route_id
+ORDER BY ao.wing_id, ao.division_id,ao.teritory_id,ao.route_id

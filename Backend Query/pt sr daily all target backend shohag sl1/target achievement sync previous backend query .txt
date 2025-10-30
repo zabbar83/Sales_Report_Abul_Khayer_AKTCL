@@ -1,0 +1,120 @@
+with today_target as
+         (select route_id,
+                 today_target
+          from (select route_id,
+                       today_target,
+                       DENSE_RANK() OVER (PARTITION BY route_id ORDER BY ls DESC) rank
+                from (select route_id, sum(st.quantity) today_target, 0 ls
+                      from appsm.sales_rep_daily_target st
+                               join appsm.product p on st.product_id = p.product_id
+                      where to_char(st.day_name, 'dd-MM-yyyy') = to_char(sysdate - 1, 'dd-MM-yyyy')
+                        and st.route_id = :routeId
+                        and p.product_cat_id = 103
+                      group by route_id
+                      union all
+                      select route_id,
+                             today_target,
+                             1 ls
+                      from (select dc.route_id,
+                                   case
+                                       when dc.total_working_day > 0 then
+                                               (NVL(mt.monthly_Target, 0) - NVL(sales_TillDate, 0)) /
+                                               dc.total_working_day
+                                       else 0 end today_target
+                            from (select t.route_id,
+                                         t.total_working_day
+                                  From appsm.v_teritory_all v
+                                           JOIN
+                                       (SELECT srt.teritory_id    route_id,
+                                               count(dn.day_name) total_working_day
+                                        FROM appsm.sales_rep_teritory srt
+                                                 JOIN appsm.sales_rep_route_visit_day srrvd
+                                                      ON srt.teritory_id = srrvd.route_id
+                                                          AND srt.sales_rep_id = srrvd.sales_rep_id
+                                                          AND srt.visit_frequency IN (2, 3)
+                                                          and srt.teritory_id = :routeId
+                                                 left JOIN
+                                             (SELECT date_list,
+                                                     TRIM(TO_CHAR(date_list, 'DAY')) day_name
+                                              FROM (SELECT start_date + LEVEL - 1 AS date_list
+                                                    FROM (SELECT TRUNC(SYSDATE - 1, 'MONTH') start_date,
+                                                                 LAST_DAY(SYSDATE - 1)       end_date
+                                                          FROM dual) date_range
+                                                    CONNECT BY LEVEL <= end_date - start_date + 1)
+                                              WHERE date_list >= TRUNC(SYSDATE - 1)) dn
+                                             ON UPPER(TRIM(srrvd.visit_day)) = trim(dn.day_name)
+                                                 AND trim(dn.day_name) != 'FRIDAY'
+                                        GROUP BY srt.sales_rep_id, srt.teritory_id, srt.visit_frequency
+
+                                        UNION ALL
+
+                                        SELECT srt.teritory_id                    route_id,
+                                               (SELECT COUNT(*)
+                                                FROM (SELECT date_list,
+                                                             TRIM(TO_CHAR(date_list, 'DAY')) day_name
+                                                      FROM (SELECT start_date + LEVEL - 1 AS date_list
+                                                            FROM (SELECT TRUNC(SYSDATE - 1, 'MONTH') start_date,
+                                                                         LAST_DAY(SYSDATE - 1)       end_date
+                                                                  FROM dual) date_range
+                                                            CONNECT BY LEVEL <= end_date - start_date + 1)
+                                                      WHERE date_list >= TRUNC(SYSDATE - 1))
+                                                WHERE TRIM(day_name) != 'FRIDAY') total_working_day
+                                        FROM appsm.sales_rep_teritory srt
+                                        WHERE srt.visit_frequency = 6
+                                          and srt.teritory_id = :routeId) t
+                                       ON t.route_id = v.route_id) dc
+                                     LEFT JOIN (Select st.route_id, sum(st.quantity) monthly_Target
+                                                From appsm.sales_rep_monthly_target st
+                                                         JOIN appsm.product p on st.product_id = p.product_id
+                                                where MONTH_NAME = case
+                                                                       when to_char(sysdate, 'DD') = '01'
+                                                                           then trunc(sysdate - 1, 'MONTH')
+                                                                       else trunc(sysdate, 'MONTH') end
+                                                  and p.product_cat_id = 103
+                                                  and st.route_id = :routeId
+                                                group by st.route_id) mt
+                                               ON dc.route_id = mt.route_id
+                                     LEFT JOIN (Select ct.teritory_id                route_id,
+                                                       SUM(CASE
+                                                               WHEN im.txn_dt BETWEEN to_date(sysdate - 1, 'DD-MON-YY') || ' 12.00.00.000000000 AM' AND to_date(sysdate, 'DD-MON-YY') || ' 11.59.59.999999999 PM'
+                                                                   THEN 0
+                                                               ELSE ii.quantity END) sales_TillDate
+                                                From (select * from appsm.consumer_teritory where teritory_id = :routeId) ct
+                                                         JOIN
+                                                     (select *
+                                                      from appsm.invoice_main
+                                                      where txn_dt between case
+                                                                               when to_char(sysdate, 'DD') = '01'
+                                                                                   then trunc(sysdate - 1, 'MONTH')
+                                                                               else trunc(sysdate, 'MONTH') end ||
+                                                                           ' 12.00.00.000000000 AM' and case
+                                                                                                            when to_char(sysdate, 'DD') = '01'
+                                                                                                                then to_date(last_day(sysdate - 1) - 1, 'DD-MON-YY')
+                                                                                                            else to_date(sysdate - 1, 'DD-MON-YY') end ||
+                                                                                                        ' 11.59.59.999999999 PM'
+                                                        and inv_type = 'I') im
+                                                     on im.consumer_id = ct.consumer_id
+                                                         JOIN appsm.invoice_items ii
+                                                              on im.inv_no = ii.inv_no
+                                                                  and ii.quantity > 0
+                                                         JOIN (select * from appsm.product where product_cat_id = 103) p
+                                                              on ii.product_id = p.product_id
+                                                group by ct.teritory_id) st
+                                               ON dc.route_id = st.route_id)
+                      where today_target > 0
+                      union all
+                      select route_id, sum(pst.quantity) today_target, 2 ls
+                      from appsm.PT_SR_DAILY_TARGET pst
+                               join (select distinct product_cat_id from appsm.product) p
+                                    on pst.product_cat_id = p.product_cat_id
+                      where to_char(pst.day_name, 'dd-MM-yyyy') = to_char(sysdate - 1, 'dd-MM-yyyy')
+                        and pst.route_id = :routeId
+                        and quantity > 0
+                        and p.product_cat_id = 103
+                      group by route_id))
+          where rank = 1)
+select NVL(today_target, 0) todayTarget
+from appsm.v_teritory_all vt
+         JOIN appsm.sales_rep_teritory srt ON vt.route_id = srt.teritory_id
+    and srt.teritory_id = :routeId
+         LEFT JOIN today_target tt ON vt.route_id = tt.route_id;

@@ -1,0 +1,63 @@
+SELECT  
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.zone_id,
+        vta.zone_name,
+        vta.route_id,
+        vta.route_name,
+        srt.visit_frequency,
+        count(distinct ac.consumer_id) nosofOutlet,
+        --max(amis.per_memo_sales_target) perMemoTarget,
+        case 
+             when srt.visit_frequency =6 then 250
+             when srt.visit_frequency =3 then 375
+             when srt.visit_frequency =2 then 500
+             else max(amis.per_memo_sales_target)
+        end perMemoTarget,
+        (case 
+             when srt.visit_frequency =6 then 8
+             when srt.visit_frequency =3 then 5
+             when srt.visit_frequency =2 then 3
+             else max(amis.memo_target)
+        end) * count(distinct ac.consumer_id) nosofMemoTarget,
+        NVL(sum(sale.totalSales),0) totalSales,
+        NVL(sum(amis.total_memo_count),0) totalAchMemo,
+        NVL(sum(amis.ach_memo_sales),0) onlyAchMemo,
+	sum(case when amis.ach_memo_sales >= amis.memo_target then 1 else 0 end) achieverMemo
+FROM    (SELECT * FROM appsm.v_teritory_all 
+        WHERE teritory_id IN (SELECT DISTINCT TERRITORY_ID FROM appsm.agami_territory)
+        and   (:wingId is null or wing_id = :wingId)
+        and   (:divisionId is null or division_id = :divisionId )
+        and   (:teritoryId is null or teritory_id = :teritoryId )
+        and   (:zoneId is null or zone_id = :zoneId )
+        and   (:routeId is null or route_id = :routeId )
+        ) vta
+JOIN    appsm.sales_rep_teritory srt  ON vta.route_id = srt.teritory_id
+JOIN    appsm.consumer_teritory ct ON srt.teritory_id = ct.teritory_id
+JOIN    appsm.consumer c ON ct.consumer_id = c.id
+JOIN    appsm.agami_consumer ac ON c.id = ac.consumer_id
+and     trunc(ac.add_date) between :inputMonth and last_day(:inputMonth)
+left    JOIN appsm.agami_monthly_invoice_summary amis ON ac.id = amis.agami_consumer_id
+AND     amis.product_id=7
+AND     amis.target_month = :targetMonth --input format JANUARY-2025
+AND     ac.is_active = 1
+LEFT    JOIN (
+                    SELECT  ac.consumer_id,
+                    SUM(ii.quantity) totalSales
+            FROM    appsm.agami_consumer ac
+            JOIN    appsm.invoice_main partition(FEB_25) im ON ac.consumer_id = im.consumer_id
+            AND     ac.is_active = 1
+	    and     trunc(ac.add_date) between :inputMonth and last_day(:inputMonth)
+            JOIN    appsm.invoice_items partition(FEB_25) ii ON IM.inv_no = ii.inv_no
+            AND     ii.quantity > 0
+            AND     im.inv_type = 'I'
+		AND     ii.product_id=7
+            GROUP   BY ac.consumer_id) sale
+            ON ac.consumer_id = sale.consumer_id
+GROUP   BY vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name,vta.zone_id,
+        vta.zone_name,vta.route_id,vta.route_name,srt.visit_frequency
+ORDER   BY vta.wing_id,vta.division_id,vta.teritory_id,vta.zone_id,vta.route_id 

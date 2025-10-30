@@ -1,0 +1,151 @@
+ 
+WITH monthly_sales_target AS ( SELECT ar.CONSUMER_ID,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 4 THEN ast.QUANTITY end),0) AS mariseSalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 16 THEN ast.QUANTITY end),0) AS sunmoonSalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 22 THEN ast.QUANTITY end),0) AS mbdSalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 1 THEN ast.QUANTITY end),0) AS rallySalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID in (1,4,16,22) THEN ast.QUANTITY end),0) AS totalTarget,
+                
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 7 THEN ast.QUANTITY end),0) AS sabSalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID = 8 THEN ast.QUANTITY end),0) AS eabSalesTarget,
+                NVL(sum(CASE WHEN ast.PRODUCT_ID in (7,8) THEN ast.QUANTITY end),0) AS totalBidiTarget
+                FROM appsm.ASTHA_RETAILER ar
+                JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                JOIN appsm.ASTHA_SALES_TARGET ast on arq.astha_retailer_id = ast.ASTHA_RETAILER_ID and arq.quarter_id=ast.astha_quarter_id
+                JOIN appsm.ASTHA_YEAR_QUARTER ayq ON arq.QUARTER_ID = ayq.ID
+                and  arq.QUARTER_ID = 9
+                WHERE to_char(TO_date('10-2023','mm-yyyy'),'mm-yyyy') BETWEEN  to_char(ayq.START_DATE,'mm-yyyy') AND to_char(ayq.END_DATE,'mm-yyyy')
+                and UPPER(ast.MONTH) = trim(TO_CHAR(TO_date('10-2023','mm-yyyy'),'MONTH'))
+                GROUP BY ar.CONSUMER_ID ),
+                monthly_memo_target AS (
+                        SELECT ar.CONSUMER_ID,
+                (sum(CASE WHEN asrmt.PRODUCT_PRODUCT_ID in(1,4,16,22) THEN asrmt.MEMO_TARGET END))/4 AS totalMemoTarget
+                FROM appsm.ASTHA_RETAILER ar
+                JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                JOIN appsm.CONSUMER_TERITORY ct ON ar.CONSUMER_ID = ct.CONSUMER_ID and to_date('31-Oct-23', 'dd-MON-yy') between ct.ed and ct.td
+                JOIN appsm.V_TERITORY_ALL vta ON ct.TERITORY_ID = vta.ROUTE_ID
+                JOIN appsm.ASTHA_SALES_REP_MEMO_TARGET asrmt ON ct.TERITORY_ID = asrmt.ROUTE_ID and arq.quarter_id=asrmt.ASTHA_year_QUARTER_ID
+                JOIN appsm.ASTHA_YEAR_QUARTER ayq ON asrmt.ASTHA_YEAR_QUARTER_ID = ayq.ID
+                and  arq.quarter_id= 9
+                WHERE to_char(TO_date('10-2023','mm-yyyy'),'mm-yyyy') BETWEEN  to_char(ayq.START_DATE,'mm-yyyy') AND to_char(ayq.END_DATE,'mm-yyyy')
+                and UPPER(asrmt.MONTH) = rtrim(TO_CHAR(TO_date('10-2023','mm-yyyy'),'MONTH'))
+                GROUP BY ar.CONSUMER_ID
+                ),
+                bidi_memo_target as
+                (
+                select  ar.CONSUMER_ID,
+                        max(abmt.TARGET_QTY) bidiMemoQty
+                from    appsm.astha_retailer ar 
+                JOIN    appsm.astha_bidi_memo_target abmt ON ar.id=abmt.ASTHA_RETAILER_ID and ar.is_active = 1
+                where   abmt.ASTHA_YEAR_QUARTER_ID = 9 
+                and     abmt.month = rtrim(TO_CHAR(TO_date('10-2023','mm-yyyy'),'MONTH'))
+                and     abmt.PRODUCT_PRODUCT_ID IN(7,8,15)
+                GROUP   by ar.CONSUMER_ID
+                ),
+                SALE_MEMO_achievement AS (
+
+        select
+        ar.CONSUMER_ID consumer_id,
+        nvl(max(case when amis.product_id IN (1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23) then amis.total_memo_count else 0 end),0) totalMemoCount,
+        nvl(max(case when amis.product_id IN (7,8,15) then amis.total_memo_count else 0 end),0) actualBidiMemo,
+        nvl(sum(case when amis.PRODUCT_ID in(4,5) then amis.QUANTITY else 0 end), 0) as mariseTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(22,23) then amis.QUANTITY else 0 end), 0) as mbdTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(16,17,18,19,20,21) then amis.QUANTITY else 0 end), 0) as sunmoonTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(1,2,11,12,13,14) then amis.QUANTITY else 0 end), 0) as rallyTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(7,15) then amis.QUANTITY else 0 end), 0) as sabTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(8) then amis.QUANTITY else 0 end), 0) as eabTotalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23) then amis.QUANTITY else 0 end), 0) as totalSale,
+        nvl(sum(case when amis.PRODUCT_ID in(7,8,15) then amis.QUANTITY else 0 end), 0) as totalBidiSale
+From    appsm.astha_retailer ar
+JOIN    appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=arq.quarter_id
+and     arq.quarter_id= 9
+JOIN    appsm.astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+JOIN    appsm.consumer c ON c.id=ar.consumer_id
+LEFT    JOIN appsm.consumer_teritory ct ON ct.consumer_id=ar.consumer_id
+left    join appsm.astha_monthly_invoice_summery amis ON amis.consumer_id=ar.consumer_id and arq.quarter_id=amis.quarter_id
+JOIN    appsm.v_teritory_all vta ON vta.route_id=ct.teritory_id
+and     atq.teritory_id=vta.teritory_id
+where   ar.is_active=1
+and     to_char(to_date(amis.target_month,'yyyy.mm'),'mm-yyyy')='10-2023'
+Group   by ar.consumer_id
+                ),
+                posm_status AS (
+                        SELECT ar.CONSUMER_ID,
+                        nvl((CASE WHEN ap.CHECKED = 1 and ap.APPROVE_STATUS = 'APPROVED' THEN 'Approved'
+                                 WHEN ap.APPROVE_STATUS = 'PENDING' THEN 'Pending' END),'Pending') AS posmStatus
+                        FROM appsm.ASTHA_RETAILER ar
+                        JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                        LEFT JOIN appsm.ASTHA_POSM ap ON arq.astha_retailer_id = ap.ASTHA_RETAILER_ID and ap.MONTH = trim(TO_CHAR(TO_date('10-2023','mm-yyyy'),'MONTH'))
+                        where arq.quarter_id=9
+                ),
+                consumer_count AS (
+                        SELECT ar.CONSUMER_ID, count(1) consumerCount
+                        FROM appsm.ASTHA_RETAILER ar
+                        JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                        JOIN appsm.ASTHA_CUSTOMER ac ON arq.astha_retailer_id = ac.ASTHA_RETAILER_ID
+                        WHERE TO_CHAR(ac.ADD_DATE_TIME, 'mm-yyyy') = '10-2023'
+                        and arq.quarter_id=9
+                        AND IS_VERIFIED = 1
+                        GROUP BY ar.CONSUMER_ID
+                        ),
+                point_distribution AS (
+                        SELECT c.id consumerID, CASE WHEN asd.POINT_DISTRIBUTION_TYPE = 'ACTIVE' THEN  1 ELSE 0 end AS status
+                        FROM appsm.ASTHA_RETAILER ar
+                        JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                        JOIN appsm.ASTHA_POINT_DISTRIBUTION asd ON arq.astha_retailer_id = asd.ASTHA_RETAILER_ID AND TO_CHAR(asd.POINT_DATE,'mm-yyyy') = '10-2023'
+                        JOIN appsm.CONSUMER c ON ar.CONSUMER_ID = c.ID
+                        where arq.quarter_id=9
+                )
+                SELECT vta.WING_ID wingId,
+                vta.WING_NAME wingName,
+                vta.DIVISION_ID divisionId,
+                vta.DIVISION_NAME divisionName,
+                vta.TERITORY_ID territoryId,
+                vta.TERITORY_NAME territoryName,
+                nvl(sum(mst.mariseSalesTarget),0) msbSalesTarget,
+                nvl(sum(mst.sunmoonSalesTarget),0) sunmoonSalesTarget,
+                nvl(sum(mst.mbdSalesTarget),0) mbdSalesTarget,
+                nvl(sum(mst.rallySalesTarget),0) rallySalesTarget,
+                nvl(sum(mst.totalTarget),0) totalTargetSales,
+                nvl(sum(mmt.totalMemoTarget),0) totalTargetMemo,
+                nvl(sum(sma.totalMemoCount),0) totalActualMemo,
+                nvl(sum(sma.mariseTotalSale),0) msbSales,
+                nvl(sum(sma.sunmoonTotalSale),0) sunmoonSales,
+                nvl(sum(sma.mbdTotalSale),0) mbdSales,
+                nvl(sum(sma.rallyTotalSale),0) rallySales,
+                nvl(sum(sma.totalSale),0) totalActualSales,
+                nvl(sum(mst.sabSalesTarget),0)sabSalesTarget,
+                nvl(sum(mst.eabSalesTarget),0)eabSalesTarget,
+                nvl(sum(mst.totalBidiTarget),0)totalBidiTarget,
+                nvl(sum(bmt.bidiMemoQty),0)bidiMemoQty,
+                nvl(sum(sma.actualBidiMemo),0)actualBidiMemo,
+                nvl(sum(sma.sabTotalSale),0)sabTotalSale,
+                nvl(sum(sma.eabTotalSale),0)eabTotalSale,
+                nvl(sum(sma.totalBidiSale),0)totalBidiSale,
+                CASE WHEN sum(mariseSalesTarget) != 0 then nvl(sum(mariseTotalSale)/sum(mariseSalesTarget)*100,0) ELSE 0 end msbSalesAch,
+                CASE WHEN sum(sunmoonSalesTarget) != 0 then nvl(sum(sunmoonTotalSale)/sum(sunmoonSalesTarget)*100,0) ELSE 0 end sunmoonSalesAch,
+                CASE WHEN sum(mbdSalesTarget) != 0 then nvl(sum(mbdTotalSale)/sum(mbdSalesTarget)*100,0) ELSE 0 end mbdSalesAch,
+                CASE WHEN sum(rallySalesTarget) != 0 then nvl(sum(rallyTotalSale)/sum(rallySalesTarget)*100,0) ELSE 0 end rallySalesAch,
+                CASE WHEN sum(totalMemoTarget) != 0 then nvl(sum(totalMemoCount)/sum(totalMemoTarget)*100,0) ELSE 0 end totalMemoAch,
+                
+                CASE WHEN sum(mst.sabSalesTarget) != 0 then nvl(sum(sma.sabTotalSale),0)/nvl(sum(mst.sabSalesTarget),0) * 100 ELSE 0 end sabSalesAch,
+                CASE WHEN sum(mst.eabSalesTarget) != 0 then nvl(sum(sma.eabTotalSale),0)/nvl(sum(mst.eabSalesTarget),0) * 100 ELSE 0 end eabSalesAch,
+                CASE WHEN sum(bmt.bidiMemoQty) != 0 then nvl(sum(sma.actualBidiMemo),0)/nvl(sum(bmt.bidiMemoQty),0) * 100 ELSE 0 end totalBidiMemoAch
+                FROM appsm.ASTHA_RETAILER ar
+                JOIN appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                JOIN appsm.astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+                and  arq.quarter_id=9
+                JOIN appsm.CONSUMER c ON ar.CONSUMER_ID = c.ID
+                JOIN appsm.ASTHA_CATEGORY ac ON ac.ID = ar.ASTHA_CATEGORY_ID
+                JOIN appsm.CONSUMER_TERITORY ct ON c.ID = ct.CONSUMER_ID and to_date('31-Oct-23', 'dd-MON-yy') between ct.ed and ct.td
+                JOIN appsm.V_TERITORY_ALL vta ON vta.ROUTE_ID = ct.TERITORY_ID
+                and  atq.teritory_id=vta.teritory_id
+                LEFT JOIN monthly_sales_target mst ON ar.CONSUMER_ID = mst.CONSUMER_ID
+                LEFT JOIN monthly_memo_target mmt ON ar.CONSUMER_ID = mmt.CONSUMER_ID
+                LEFT JOIN bidi_memo_target bmt ON ar.CONSUMER_ID = bmt.CONSUMER_ID
+                LEFT JOIN SALE_MEMO_achievement sma ON ar.CONSUMER_ID = sma.CONSUMER_ID
+                LEFT JOIN posm_status ps ON ar.CONSUMER_ID = ps.CONSUMER_ID
+                LEFT JOIN consumer_count cc ON ar.CONSUMER_ID = cc.CONSUMER_ID
+                WHERE vta.WING_ID = 1 AND ar.is_active = 1  GROUP BY vta.WING_ID, vta.WING_NAME, vta.DIVISION_ID, vta.DIVISION_NAME, vta.TERITORY_ID, vta.TERITORY_NAME
+ORDER           BY vta.WING_ID, vta.DIVISION_ID, vta.TERITORY_ID

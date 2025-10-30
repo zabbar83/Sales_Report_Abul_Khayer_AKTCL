@@ -1,0 +1,42 @@
+--insert into consumer_sales_contribution
+select  
+        row_number () over (order by rs.route_id)  + (select max(id) from consumer_sales_contribution) id,
+        trunc(sysdate,'MM') month_name, --add_months(trunc(sysdate,'MM'),+1) month_name 
+        os.consumer_id consumer_id,
+        rs.route_id route_id,
+        rs.product_id,
+        NVL(os.outlet_sales_qty,0) outlet_sales_qty,
+        NVL(rs.route_sales_qty,0) route_sales_qty,
+        round(case when rs.route_sales_qty > 0 then os.outlet_sales_qty / rs.route_sales_qty else 0 end ,6) contribution
+from
+(
+        select
+                ct.teritory_id route_id,
+                p.product_short_name,
+                min(p.product_id) product_id,
+                sum(ii.quantity) route_sales_qty
+        from    (select * from (select * from invoice_main union all select * from invoice_main_hist) where txn_dt between add_months(trunc(sysdate,'MM'), -3) || '12.00.00.000000000 AM' and last_day(add_months(trunc(sysdate,'MM'), -1)) || '11.59.59.999999999 PM' and inv_type = 'I') im
+        JOIN    (select * from (select * from invoice_items union all select * from invoice_items_hist) where txn_dt between add_months(trunc(sysdate,'MM'), -3) || '12.00.00.000000000 AM' and last_day(add_months(trunc(sysdate,'MM'), -1)) || '11.59.59.999999999 PM' and quantity > 0) ii
+                ON im.inv_no = ii.inv_no
+        JOIN    product p on ii.product_id = p.product_id
+        JOIN    consumer_teritory ct ON im.consumer_id = ct.consumer_id
+        group   by ct.teritory_id,p.product_short_name
+)rs
+JOIN
+(
+        select
+                ct.consumer_id consumer_id,
+                ct.teritory_id route_id,
+                p.product_short_name,
+                min(p.product_id) product_id,
+                sum(ii.quantity) outlet_sales_qty
+        from    (select * from (select * from invoice_main union all select * from invoice_main_hist) where txn_dt between add_months(trunc(sysdate,'MM'), -3) || '12.00.00.000000000 AM' and last_day(add_months(trunc(sysdate,'MM'), -1)) || '11.59.59.999999999 PM' and inv_type = 'I') im
+        JOIN    (select * from (select * from invoice_items union all select * from invoice_items_hist) where txn_dt between add_months(trunc(sysdate,'MM'), -3) || '12.00.00.000000000 AM' and last_day(add_months(trunc(sysdate,'MM'), -1)) || '11.59.59.999999999 PM' and quantity > 0) ii
+                ON im.inv_no = ii.inv_no
+        JOIN    product p on ii.product_id = p.product_id
+        JOIN    consumer_teritory ct ON im.consumer_id = ct.consumer_id
+        group   by ct.teritory_id,ct.consumer_id,p.product_short_name
+)os     ON rs.route_id = os.route_id
+        and rs.product_short_name = os.product_short_name
+        and rs.product_id = os.product_id   
+       ;

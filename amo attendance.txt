@@ -1,0 +1,263 @@
+SELECT
+        wing_id wingID,
+        wing_name wingName,
+        division_id divisionId,
+        division_name divisionName,
+        teritory_id teritoryId,
+        teritory_name teritoryName,
+        attendance_point attendancePoint,
+        emp_id empId,
+        office_id officeId,
+        emp_name empName,
+        designation designation,
+        doj dateOfJoin,
+        status status,
+        max(case
+                when attendance_day_no = '01' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '01' then emp_attendance_status
+                else null
+        end) d01,
+        max(case
+                when attendance_day_no = '02' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '02' then emp_attendance_status
+                else null
+        end) d02,
+        max(case
+                when attendance_day_no = '03' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '03' then emp_attendance_status
+                else null
+        end) d03,
+        max(case
+                when attendance_day_no = '04' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '04' then emp_attendance_status
+                else null
+        end) d04,
+        max(case
+                when attendance_day_no = '05' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '05' then emp_attendance_status
+                else null
+        end) d05,
+        max(case
+                when attendance_day_no = '06' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '06' then emp_attendance_status
+                else null
+        end) d06,
+        max(case
+                when attendance_day_no = '07' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '07' then emp_attendance_status
+                else null
+        end) d07,
+        max(case
+                when attendance_day_no = '08' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '08' then emp_attendance_status
+                else null
+        end) d08,
+        max(case
+                when attendance_day_no = '09' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '09' then emp_attendance_status
+                else null
+        end) d09,
+        max(case
+                when attendance_day_no = '10' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '10' then emp_attendance_status
+                else null
+        end) d10,
+        max(case
+                when attendance_day_no = '11' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '11' then emp_attendance_status
+                else null
+        end) d11,
+        max(case
+                when attendance_day_no = '12' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '12' then emp_attendance_status
+                else null
+        end) d12,
+        max(case
+                when attendance_day_no = '13' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '13' then emp_attendance_status
+                else null
+        end) d13,
+        max(case
+                when attendance_day_no = '14' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '14' then emp_attendance_status
+                else null
+        end) d14,
+        max(case
+                when attendance_day_no = '15' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '15' then emp_attendance_status
+                else null
+        end) d15,
+        max(case
+                when attendance_day_no = '16' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '16' then emp_attendance_status
+                else null
+        end) d16,
+        max(case
+                when attendance_day_no = '17' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '17' then emp_attendance_status
+                else null
+        end) d17,
+        max(case
+                when attendance_day_no = '18' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '18' then emp_attendance_status
+                else null
+        end) d18,
+        
+        max(case
+                when attendance_day_no = '19' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '19' then emp_attendance_status
+                else null
+        end) d19,
+        max(case
+                when attendance_day_no = '20' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '20' then emp_attendance_status
+                else null
+        end) d20,
+        max(case
+                when attendance_day_no = '21' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '21' then emp_attendance_status
+                else null
+        end) d21,
+        max(case
+                when attendance_day_no = '22' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '22' then emp_attendance_status
+                else null
+        end) d22,
+        max(case
+                when attendance_day_no = '23' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '23' then emp_attendance_status
+                else null
+        end) d23,
+        max(case
+                when attendance_day_no = '24' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '24' then emp_attendance_status
+                else null
+        end) d24,
+        max(case
+                when attendance_day_no = '25' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '25' then emp_attendance_status
+                else null
+        end) d25,
+        max(case
+                when attendance_day_no = '26' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '26' then emp_attendance_status
+                else null
+        end) d26,
+        max(case
+                when attendance_day_no = '27' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '27' then emp_attendance_status
+                else null
+        end) d27,
+        max(case
+                when attendance_day_no = '28' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '28' then emp_attendance_status
+                else null
+        end) d28,
+        max(case
+                when attendance_day_no = '29' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '29' then emp_attendance_status
+                else null
+        end) d29,
+        max(case
+                when attendance_day_no = '30' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '30' then emp_attendance_status
+                else null
+        end) d30,
+        max(case
+                when attendance_day_no = '31' and emp_attendance_status in('Present', 'Late Present') then to_char(attendance_date_time, 'hh.mm.ss AM')
+                when attendance_day_no = '31' then emp_attendance_status
+                else null
+        end) d31,
+        count(case when emp_attendance_status = 'Present' then emp_attendance_status else null end) presentCount,
+        count(case when emp_attendance_status = 'Late Present' then emp_attendance_status else null end) latePresentCount,
+        count(case when emp_attendance_status = 'Absent' then emp_attendance_status else null end) absentCount
+FROM
+        (
+        select 
+                vta.wing_id,
+                vta.wing_name,
+                vta.division_id,
+                vta.division_name,
+                vta.teritory_id,
+                vta.teritory_name,
+                ap.point_name attendance_point,
+                ei.emp_id,
+                ei.emp_office_id office_id,
+                ei.emp_name,
+                d.short_name designation,
+                ei.doj,
+                ei.status,
+                dl.attendance_day_no,
+                dl.attendance_date,
+                dl.day_name,
+                ea.attendance_date_time,
+                ea.ATTENDANCE_STATUS,
+
+                case
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and dl.day_name != 'Friday' then 'Working Day'
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and ea.attendance_date_time is not null then 'Working Day'
+                    else null
+                end working_day_status,
+
+                case
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and ea.ATTENDANCE_STATUS = 1 then 'Present'
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and ea.ATTENDANCE_STATUS = 0 then 'Late Present'
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and ea.attendance_date_time is null and dl.day_name != 'Friday' then 'Absent'
+                    when dl.attendance_date >= ei.doj and dl.attendance_date <= to_char(sysdate, 'DD-MON-YY') and ea.attendance_date_time is null and dl.day_name = 'Friday' then 'Off Day'
+                    else null
+                end emp_attendance_status
+
+        from    appsm.emp_info ei
+        CROSS   JOIN
+                    (
+                    SELECT
+                            TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YY') + LEVEL - 1, 'DD') AS attendance_day_no,
+                            TO_DATE(:fromDate, 'DD-MON-YY') + LEVEL - 1 AS attendance_date,
+                            TRIM(TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YY') + LEVEL - 1, 'Day')) AS day_name
+                    FROM    dual
+                    CONNECT BY LEVEL <= TO_DATE(:tillDate, 'DD-MON-YY') - TO_DATE(:fromDate, 'DD-MON-YY') + 1
+                    ) dl
+        join    appsm.employee_attendance_point eap
+                on ei.emp_id = eap.employee_id
+                and sysdate between eap.ed and eap.td
+                --and ei.emp_id = 3358
+        join    appsm.attendance_point ap
+                on eap.attendance_point_id = ap.id
+        join    (
+                select
+                    distinct
+                    wing_id,
+                    wing_name,
+                    division_id,
+                    division_name,
+                    teritory_id,
+                    teritory_name
+                from appsm.v_teritory_all
+                ) vta
+                on ap.territory_id = vta.teritory_id
+        left    join appsm.emp_designation ed
+                on ei.emp_id = ed.emp_id
+                and sysdate between ed.ed and ed.td
+        left    join appsm.designation d
+                on ed.designation_id = d.id
+        left    join
+                    (
+                    select
+                            *
+                    from    (
+                            select
+                                    ea.*,
+                                    row_number() over (partition by attendance_date, employee_id order by attendance_date, employee_id, attendance_date_time) rnk
+                            from    appsm.employee_attendance ea
+                            where   ea.attendance_date_time between :fromDate || ' 12.00.00.000000000 AM' and :tillDate || ' 11.59.59.999999999 PM'
+                            order   by attendance_date, employee_id, attendance_date_time
+                            )
+                    where   rnk = 1
+                    ) ea
+                on ei.emp_id = ea.employee_id
+                and ap.id = ea.attendance_point_id
+                and dl.attendance_date = ea.attendance_date
+        )
+GROUP   BY wing_id, wing_name, division_id, division_name, teritory_id, teritory_name, attendance_point, emp_id, office_id, emp_name, designation, doj, status
+ORDER   BY wing_id, division_id, teritory_id, attendance_point, emp_id
+;

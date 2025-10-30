@@ -1,0 +1,79 @@
+select  
+        sum(case when p.product_id IN (1) then ii.quantity else 0 end) rv10Sale,
+        count(distinct (case when p.product_id IN (1) then im.inv_no else null end)) rv10Memo,
+        sum(case when p.product_id IN (2) then ii.quantity else 0 end) rv20Sale,
+        count(distinct (case when p.product_id IN (2) then im.inv_no else null end)) rv20Memo,
+        
+        sum(case when p.product_id IN (3) then ii.quantity else 0 end) rexonSale,
+        count(distinct (case when p.product_id IN (3) then im.inv_no else null end)) rexonMemo,
+        
+        sum(case when p.product_id IN (4) then ii.quantity else 0 end) marise10Sale,
+        count(distinct (case when p.product_id IN (4) then im.inv_no else null end)) marise10Memo,
+        sum(case when p.product_id IN (5) then ii.quantity else 0 end) marise20Sale,
+        count(distinct (case when p.product_id IN (5) then im.inv_no else null end)) marise20Memo,
+        
+        sum(case when p.product_id IN (6) then ii.quantity else 0 end) smkSale,
+        count(distinct (case when p.product_id IN (6) then im.inv_no else null end)) smkMemo,
+        
+        sum(case when p.product_id IN (7) then ii.quantity else 0 end) sab25Sale,
+        count(distinct (case when p.product_id IN (7) then im.inv_no else null end)) sab25Memo,
+        sum(case when p.product_id IN (15) then ii.quantity else 0 end) sab12Sale,
+        count(distinct (case when p.product_id IN (15) then im.inv_no else null end)) sab12Memo,
+        
+        sum(case when p.product_id IN (8) then ii.quantity else 0 end) eabSale,
+        count(distinct (case when p.product_id IN (8) then im.inv_no else null end)) eabMemo,
+        
+        sum(case when p.product_id IN (9) then ii.quantity else 0 end) fbSale,
+        count(distinct (case when p.product_id IN (9) then im.inv_no else null end)) fbMemo,
+        
+        sum(case when p.product_id IN (10) then ii.quantity else 0 end) salmonSale,
+        count(distinct (case when p.product_id IN (10) then im.inv_no else null end)) salmonMemo,
+        
+        sum(case when p.product_id IN (11) then ii.quantity else 0 end) ri10Sale,
+        count(distinct (case when p.product_id IN (11) then im.inv_no else null end)) ri10Memo,
+        sum(case when p.product_id IN (12) then ii.quantity else 0 end) ri20Sale,
+        count(distinct (case when p.product_id IN (12) then im.inv_no else null end)) ri20Memo,
+        
+        sum(case when p.product_id IN (13) then ii.quantity else 0 end) rb10Sale,
+        count(distinct (case when p.product_id IN (13) then im.inv_no else null end)) rb10Memo,
+        sum(case when p.product_id IN (14) then ii.quantity else 0 end) rb20Sale,
+        count(distinct (case when p.product_id IN (14) then im.inv_no else null end)) rb20Memo,
+        
+        sum(case when p.product_id IN (16) then ii.quantity else 0 end) smAme10Sale,
+        count(distinct (case when p.product_id IN (16) then im.inv_no else null end)) smAme10Memo,
+        sum(case when p.product_id IN (17) then ii.quantity else 0 end) smAme20Sale,
+        count(distinct (case when p.product_id IN (17) then im.inv_no else null end)) smAme20Memo,
+        
+        sum(case when p.product_id IN (18) then ii.quantity else 0 end) smTur10Sale,
+        count(distinct (case when p.product_id IN (18) then im.inv_no else null end)) smTur10Memo,
+        sum(case when p.product_id IN (19) then ii.quantity else 0 end) smTur20Sale,
+        count(distinct (case when p.product_id IN (19) then im.inv_no else null end)) smTur20Memo,
+        
+        sum(case when p.product_id IN (20) then ii.quantity else 0 end) smBra10Sale,
+        count(distinct (case when p.product_id IN (20) then im.inv_no else null end)) smBra10Memo,
+        sum(case when p.product_id IN (21) then ii.quantity else 0 end) smBra20Sale,
+        count(distinct (case when p.product_id IN (21) then im.inv_no else null end)) smBra20Memo,
+        
+        sum(case when p.product_id IN (22) then ii.quantity else 0 end) bd10Sale,
+        count(distinct (case when p.product_id IN (22) then im.inv_no else null end)) bd10Memo,
+        sum(case when p.product_id IN (23) then ii.quantity else 0 end) bd20Sale,
+        count(distinct (case when p.product_id IN (23) then im.inv_no else null end)) bd20Memo,
+        
+        sum(case when p.product_id IN (24) then ii.quantity else 0 end) asterSale,
+        count(distinct (case when p.product_id IN (24) then im.inv_no else null end)) asterMemo,
+        
+        sum(case when p.product_id IN (25) then ii.quantity else 0 end) bdf10Sale,
+        count(distinct (case when p.product_id IN (25) then im.inv_no else null end)) bdf10Memo,
+        sum(case when p.product_id IN (26) then ii.quantity else 0 end) bdf20Sale,
+        count(distinct (case when p.product_id IN (26) then im.inv_no else null end)) bdf20Memo       
+from    v_teritory_all v
+JOIN    consumer_teritory ct on v.route_id=ct.teritory_id
+JOIN    consumer c on ct.consumer_id=c.id
+JOIN    invoice_main PARTITION (JUN_24) im on ct.consumer_id=im.consumer_id
+JOIN    invoice_items PARTITION (JUN_24) ii on im.inv_no=ii.inv_no
+JOIN    product p on ii.product_id=p.product_id
+where   im.inv_type='I'
+and     ii.quantity > 0
+and     im.total_amount > 0
+and     im.txn_dt between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     p.product_id = any(:productId)

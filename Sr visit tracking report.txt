@@ -1,0 +1,225 @@
+select  
+        vt.teritory_id teritoryId,
+        vt.teritory_name teritoryName,
+        vt.route_id routeId,
+        vt.route_name routeName,
+        NVL(outletCount,0) outletCount,
+        NVL(sv.consumerCount,0) consumerCount,
+        case when NVL(outletCount,0) > 0 then (NVL(sv.consumerCount,0)/NVL(outletCount,0)) * 100 else 0 end outletAch,
+        NVL(salesInputTso,0) salesInputTso,
+        NVL(arisSales,0) arisSales,
+        NVL(arisMemo,0) arisMemo,
+        NVL(arisAch,0) arisAch,
+        NVL(avonSales,0) avonSales,
+        NVL(avonMemo,0) avonMemo,
+        NVL(avonAch,0) avonAch,
+        NVL(bdSales,0) bdSales,
+        NVL(bdMemo,0) bdMemo,
+        NVL(bdAch,0) bdAch,
+        NVL(msSales,0) msSales,
+        NVL(msMemo,0) msMemo,
+        NVL(msAch,0) msAch,
+        NVL(maxSales,0) maxSales,
+        NVL(maxMemo,0) maxMemo,
+        NVL(maxAch,0) maxAch,
+        NVL(smSales,0) smSales,
+        NVL(smMemo,0) smMemo,
+        NVL(smAch,0) smAch,
+        NVL(supSales,0) supSales,
+        NVL(supMemo,0) supMemo,
+        NVL(supAch,0) supAch,
+        NVL(abSales,0) abSales,
+        NVL(abMemo,0) abMemo,
+        NVL(abAch,0) abAch,
+        NVL(anbSales,0) anbSales,
+        NVL(anbMemo,0) anbMemo,
+        NVL(anbAch,0) anbAch,
+        NVL(ebSales,0) ebSales,
+        NVL(ebMemo,0) ebMemo,
+        NVL(ebAch,0) ebAch,
+        NVL(sabSales,0) sabSales,
+        NVL(sabMemo,0) sabMemo,
+        NVL(sabAch,0) sabAch,
+        NVL(fbSales,0) fbSales,
+        NVL(fbMemo,0) fbMemo,
+        NVL(fbAch,0) fbAch,
+        NVL(salSales,0) salSales,
+        NVL(salMemo,0) salMemo,
+        NVL(salAch,0) salAch,
+        NVL(astSales,0) astSales,
+        NVL(astMemo,0) astMemo,
+        NVL(astAch,0) astAch,
+        NVL(spSales,0) spSales,
+        NVL(spMemo,0) spMemo,
+        NVL(spAch,0) spAch,
+        NVL(cigSales,0) cigSales,
+        NVL(cigMemo,0) cigMemo,
+        NVL(cigAch,0) cigAch,
+        NVL(bidiSales,0) bidiSales,
+        NVL(bidiMemo,0) bidiMemo,
+        NVL(bidiAch,0) bidiAch,
+        NVL(matchSales,0) matchSales,
+        NVL(matchMemo,0) matchMemo,
+        NVL(matchAch,0) matchAch,
+        NVL(lightSales,0) lightSales,
+        NVL(lightMemo,0) lightMemo,
+        NVL(lightAch,0) lightAch,
+        NVL(totalMemo,0) totalMemo
+from    (select  vta.teritory_id,vta.teritory_name,vta.route_id,vta.route_name,sum(f.outlet_quantity) outletCount
+from    v_teritory_all vta
+JOIN    fbo f on vta.route_id=f.route_id
+and     vta.teritory_id=:teritoryId
+and     vta.route_name not like 'TMA%'
+and     vta.route_name not like 'PRIME%'
+and     vta.route_name not like 'PRISON%'
+and     vta.route_name not like 'SALES%'
+and     f.target_date=:targetDate
+group   by vta.teritory_id,vta.teritory_name,vta.route_id,vta.route_name
+) vt
+LEFT    JOIN (select  distinct route_id,
+                        case when add_user like 'T%' then 1 else 0 end salesInputTso
+                from    sales_out_daily partition (AUG_25)
+                where   target_date=:targetDate
+            )sod on vt.route_id=sod.route_id
+LEFT    JOIN (select  
+                    ct.teritory_id route_id,
+                    count(case when sv.status=5 then ct.consumer_id else null end) consumerCount
+            from    store_visit partition (AUG_25) sv
+            JOIN    consumer_teritory ct on sv.consumer_id=ct.consumer_id
+            AND     sv.entry_time BETWEEN :targetDate || ' 12.00.00.000000000 AM' and :targetDate || ' 11.59.59.999999999 PM'
+            group   by ct.teritory_id
+            )sv on vt.route_id=sv.route_id
+LEFT    JOIN (select  
+                    route_id,
+                    arisSales,
+                    arisMemo,
+                    case when arisMemo > 0 then arisSales/arisMemo else 0 end arisAch,
+                    avonSales,
+                    avonMemo,
+                    case when avonMemo > 0 then avonSales/avonMemo else 0 end avonAch,
+                    bdSales,
+                    bdMemo,
+                    case when bdMemo > 0 then bdSales/bdMemo else 0 end bdAch,
+                    msSales,
+                    msMemo,
+                    case when msMemo > 0 then msSales/msMemo else 0 end msAch,
+                    maxSales,
+                    maxMemo,
+                    case when maxMemo > 0 then maxSales/maxMemo else 0 end maxAch,
+                    smSales,
+                    smMemo,
+                    case when smMemo > 0 then smSales/smMemo else 0 end smAch,
+                    supSales,
+                    supMemo,
+                    case when supMemo > 0 then supSales/supMemo else 0 end supAch,
+                    abSales,
+                    abMemo,
+                    case when abMemo > 0 then abSales/abMemo else 0 end abAch,
+                    anbSales,
+                    anbMemo,
+                    case when anbMemo > 0 then anbSales/anbMemo else 0 end anbAch,
+                    ebSales,
+                    ebMemo,
+                    case when ebMemo > 0 then ebSales/ebMemo else 0 end ebAch,
+                    sabSales,
+                    sabMemo,
+                    case when sabMemo > 0 then sabSales/sabMemo else 0 end sabAch,
+                    fbSales,
+                    fbMemo,
+                    case when fbMemo > 0 then fbSales/fbMemo else 0 end fbAch,
+                    salSales,
+                    salMemo,
+                    case when salMemo > 0 then salSales/salMemo else 0 end salAch,
+                    astSales,
+                    astMemo,
+                    case when astMemo > 0 then astSales/astMemo else 0 end astAch,
+                    spSales,
+                    spMemo,
+                    case when spMemo > 0 then spSales/spMemo else 0 end spAch,
+                    cigSales,
+                    cigMemo,
+                    case when cigMemo > 0 then cigSales/cigMemo else 0 end cigAch,
+                    bidiSales,
+                    bidiMemo,
+                    case when bidiMemo > 0 then bidiSales/bidiMemo else 0 end bidiAch,
+                    matchSales,
+                    matchMemo,
+                    case when matchMemo > 0 then matchSales/matchMemo else 0 end matchAch,
+                    lightSales,
+                    lightMemo,
+                    case when lightMemo > 0 then lightSales/lightMemo else 0 end lightAch,
+                    totalMemo
+            from
+            (select  
+                    v.route_id,
+                    sum(case when product_desc='ARIS' then ii.quantity else 0 end) arisSales,
+                    count(distinct (case when product_desc='ARIS' then im.inv_no else null end)) arisMemo,
+                    
+                    sum(case when product_desc='Avon' then ii.quantity else 0 end) avonSales,
+                    count(distinct (case when product_desc='Avon' then im.inv_no else null end)) avonMemo,
+                    
+                    sum(case when product_desc='BD' then ii.quantity else 0 end) bdSales,
+                    count(distinct (case when product_desc='BD' then im.inv_no else null end)) bdMemo,
+                    
+                    sum(case when product_desc='Marise' then ii.quantity else 0 end) msSales,
+                    count(distinct (case when product_desc='Marise' then im.inv_no else null end)) msMemo,
+                    
+                    sum(case when product_desc='Maxim' then ii.quantity else 0 end) maxSales,
+                    count(distinct (case when product_desc='Maxim' then im.inv_no else null end)) maxMemo,
+                    
+                    sum(case when product_desc='Sunmoon' then ii.quantity else 0 end) smSales,
+                    count(distinct (case when product_desc='Sunmoon' then im.inv_no else null end)) smMemo,
+                    
+                    sum(case when product_desc='Supreme' then ii.quantity else 0 end) supSales,
+                    count(distinct (case when product_desc='Supreme' then im.inv_no else null end)) supMemo,
+                    
+                    sum(case when product_desc='Abul Bidi' then ii.quantity else 0 end) abSales,
+                    count(distinct (case when product_desc='Abul Bidi' then im.inv_no else null end)) abMemo,
+                    
+                    sum(case when product_desc='Ananda Bidi' then ii.quantity else 0 end) anbSales,
+                    count(distinct (case when product_desc='Ananda Bidi' then im.inv_no else null end)) anbMemo,
+                    
+                    sum(case when product_desc='Existing Abul Bidi/ 42 No. Abul Bidi' then ii.quantity else 0 end) ebSales,
+                    count(distinct (case when product_desc='Existing Abul Bidi/ 42 No. Abul Bidi' then im.inv_no else null end)) ebMemo,
+                    
+                    sum(case when product_desc='Special Abul Bidi' then ii.quantity else 0 end) sabSales,
+                    count(distinct (case when product_desc='Special Abul Bidi' then im.inv_no else null end)) sabMemo,
+                    
+                    sum(case when product_desc='Flame Box' then ii.quantity else 0 end) fbSales,
+                    count(distinct (case when product_desc='Flame Box' then im.inv_no else null end)) fbMemo,
+                    
+                    sum(case when product_desc='Salmon' then ii.quantity else 0 end) salSales,
+                    count(distinct (case when product_desc='Salmon' then im.inv_no else null end)) salMemo,
+                    
+                    sum(case when product_desc='Aster' then ii.quantity else 0 end) astSales,
+                    count(distinct (case when product_desc='Aster' then im.inv_no else null end)) astMemo,
+                    
+                    sum(case when product_desc='Spark' then ii.quantity else 0 end) spSales,
+                    count(distinct (case when product_desc='Spark' then im.inv_no else null end)) spMemo,
+                    
+                    sum(case when product_cat_id=101 then ii.quantity else 0 end) cigSales,
+                    count(distinct (case when product_cat_id=101 then im.inv_no else null end)) cigMemo,
+                    sum(case when product_cat_id=102 then ii.quantity else 0 end) bidiSales,
+                    count(distinct (case when product_cat_id=102 then im.inv_no else null end)) bidiMemo,
+                    sum(case when product_cat_id=103 then ii.quantity else 0 end) matchSales,
+                    count(distinct (case when product_cat_id=103 then im.inv_no else null end)) matchMemo,
+                    sum(case when product_cat_id=104 then ii.quantity else 0 end) lightSales,
+                    count(distinct (case when product_cat_id=104 then im.inv_no else null end)) lightMemo,
+                    count(distinct im.inv_no) totalMemo
+            from    v_teritory_all v
+            JOIN    consumer_teritory ct on v.route_id=ct.teritory_id
+            and     v.teritory_id=:teritoryId
+            and     v.route_name not like 'TMA%'
+            and     v.route_name not like 'PRIME%'
+            and     v.route_name not like 'PRISON%'
+            and     v.route_name not like 'SALES%'
+            JOIN    invoice_main partition (AUG_25) im on ct.consumer_id=im.consumer_id
+            AND     im.txn_dt BETWEEN :targetDate || ' 12.00.00.000000000 AM' and :targetDate || ' 11.59.59.999999999 PM'
+            and     im.inv_type='I'
+            JOIN    invoice_items partition (AUG_25) ii on im.inv_no=ii.inv_no
+            and     ii.quantity > 0
+            JOIN    product p on ii.product_id=p.product_id
+            group   by v.route_id
+            )
+        )  sa on vt.route_id=sa.route_id
+order   by vt.teritory_id,vt.route_id

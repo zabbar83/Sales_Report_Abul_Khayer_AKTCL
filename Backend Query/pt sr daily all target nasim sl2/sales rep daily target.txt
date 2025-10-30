@@ -1,0 +1,63 @@
+with monthly_Target as
+                                    (Select  st.route_id, sum(st.quantity) monthly_Target
+                                    From    appsm.sales_rep_monthly_target st
+                                    JOIN    appsm.product p on st.product_id=p.product_id
+                                    where   MONTH_NAME between TRUNC(SYSDATE, 'MONTH') and LAST_DAY(SYSDATE)
+                                    and     st.SALES_REP_ID =:srId
+                                    and     p.product_cat_id=103
+                                    group   by st.route_id),
+                                    sales_TillDate as
+                                    (Select  ct.teritory_id route_id, sum(ii.quantity) sales_TillDate,
+                                            sum(case when im.txn_dt between sysdate || ' 12.00.00.000000000 AM' and SYSDATE || ' 11.59.59.999999999 PM'  then ii.quantity else 0 end ) today_sales
+                                    From    appsm.invoice_main partition(SEP_24) im
+                                    JOIN    appsm.invoice_items partition(SEP_24) ii on im.inv_no=ii.inv_no
+                                    JOIN    appsm.consumer_teritory ct on im.consumer_id=ct.consumer_id
+                                    JOIN    appsm.product p on ii.product_id=p.product_id
+                                    where   im.txn_dt between TRUNC(SYSDATE, 'MONTH') || ' 12.00.00.000000000 AM' 
+                                                              AND LAST_DAY(SYSDATE) || ' 11.59.59.999999999 PM'
+                                    and     im.SALES_REP_ID =:srId
+                                    and     p.product_cat_id=103
+                                    group   by ct.teritory_id),
+                                    today_target as
+                                    (select  route_id, sum(st.quantity) today_target
+                                    from    appsm.sales_rep_daily_target st
+                                    join    appsm.product p on st.product_id=p.product_id
+                                    where   to_char(st.day_name, 'dd-MM-yyyy') = to_char(sysdate, 'dd-MM-yyyy')
+                                    and     st.SALES_REP_ID =:srId
+                                    and     p.product_cat_id=103
+                                    group   by route_id),
+                                    tilldate_point as
+                                    (select  prw.route_id,sum(prw.point) tilldate_point, count(prw.route_id) achievedTimes
+                                    from    appsm.PT_ROUTE_WISE prw
+                                    JOIN    (select distinct product_cat_id from appsm.product) p on prw.product_cat_id=p.product_cat_id
+                                    where   prw.day_name between TRUNC(SYSDATE, 'MONTH') and LAST_DAY(SYSDATE)
+                                    and     prw.SALES_REP_ID =:srId
+                                    and     p.product_cat_id=103
+                                    group   by prw.route_id),
+                                    totalEarnedPoints as
+                                    (select sales_rep_id,
+                                            point totalEarnedPoints,
+                                            achieve_time totalAchievedTime,
+                                            redeem_point totalRedeemPoint
+                                    from    appsm.pt_sr_wise_summary prw
+                                    where   prw.SALES_REP_ID =:srId
+                                    )
+                                    select  vt.route_name routeName,
+                                            NVL(monthly_Target,0) monthlyTarget,
+                                            NVL(sales_TillDate,0) salesTillDate,
+                                            round(NVL(today_target,0)) todayTarget,
+                                            NVL(today_sales,0) todaySales,
+                                            NVL(tilldate_point,0) tillDatePoints,
+                                            NVL(achievedTimes,0) achievedTimes,
+                                            NVL(totalEarnedPoints,0) totalEarnedPoints,
+                                            NVL(totalRedeemPoint,0) totalRedeemedPoints,
+                                            NVL(totalAchievedTime,0) totalAchievedTime,
+                                            NVL((totalEarnedPoints - totalRedeemPoint),0) totalRemainingPoints
+                                    from    appsm.v_teritory_all vt
+                                    JOIN    appsm.sales_rep_teritory srt ON vt.route_id=srt.teritory_id
+                                    and     srt.SALES_REP_ID =:srId
+                                    LEFT    JOIN monthly_Target mt ON vt.route_id=mt.route_id
+                                    LEFT    JOIN sales_TillDate st ON vt.route_id=st.route_id
+                                    LEFT    JOIN today_target tt ON vt.route_id=tt.route_id
+                                    LEFT    JOIN tilldate_point tp ON vt.route_id=tp.route_id
+                                    LEFT    JOIN totalEarnedPoints tep on srt.sales_rep_id=tep.sales_rep_id

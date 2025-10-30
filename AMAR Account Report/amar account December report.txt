@@ -1,0 +1,94 @@
+ SELECT  
+        vta.wing_id wingId,
+        vta.wing_name wingName,
+        vta.division_id divisionId,
+        vta.division_name divisionName,
+        vta.teritory_id teritoryId,
+        vta.teritory_name teritoryName,
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        sr.sales_rep_id srId,
+        sr.sales_rep_name srName,
+        LISTAGG(vta.route_id, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeId,
+        LISTAGG(vta.route_name, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeName,
+        NVL(max(stw1),0)stw1,
+        NVL(max(sqw1),0)sqw1,
+        NVL(max(rpw1),0)rpw1,
+        NVL(max(stw2),0)stw2,
+        NVL(max(sqw2),0)sqw2,
+        NVL(max(rpw2),0)rpw2,
+        NVL(max(stw3),0)stw3,
+        NVL(max(sqw3),0)sqw3,
+        NVL(max(rpw3),0)rpw3,
+        NVL(max(stw4),0)stw4,
+        NVL(max(sqw4),0)sqw4,
+        NVL(max(rpw4),0)rpw4,
+        NVL(max(stw5),0)stw5,
+        NVL(max(sqw5),0)sqw5,
+        NVL(max(rpw5),0)rpw5,
+        NVL(max(total_target),0)totalTarget,
+        NVL(max(totalSales),0)totalSales,
+        NVL(max(rwc.achCount),0)achTime,
+        NVL(max(total_point),0)totalPoint,
+        NVL(max(redeem_point),0)redeemPoint,
+        NVL(max(Balance_point),0)balancePoint
+FROM    appsm.v_teritory_all vta
+JOIN    appsm.sales_rep_teritory srt ON vta.route_id=srt.teritory_id
+JOIN    appsm.sales_rep sr ON srt.sales_rep_id=sr.id
+and     vta.wing_id like 5 || '%'
+and     vta.division_id like 50 || '%'
+and     vta.teritory_id like 1127 || '%'
+and     vta.zone_id like null || '%'
+and     sr.sales_rep_id like null || '%'
+LEFT    JOIN (select  sales_rep_id,point + redeem_point total_point,redeem_point, point Balance_point
+                from    appsm.pt_sr_wise_summary
+                ) blpoint
+        ON srt.sales_rep_id=blpoint.sales_rep_id
+LEFT    JOIN (select  
+                rw.sales_rep_id,
+                count(case when day_name between '02-DEC-24' and '01-JAN-25' then rw.sales_rep_id else null end) achCount,
+                max(case when day_name = '07-DEC-24' then rw.point else 0 end) rpw1,
+                max(case when day_name = '14-DEC-24' then rw.point else 0 end) rpw2,
+                max(case when day_name = '21-DEC-24' then rw.point else 0 end) rpw3,
+                max(case when day_name = '28-DEC-24' then rw.point else 0 end) rpw4,
+                max(case when day_name = '01-JAN-25' then rw.point else 0 end) rpw5
+        FROM    appsm.pt_route_wise rw
+        group   by rw.sales_rep_id
+        ) rwc
+        ON srt.sales_rep_id=rwc.sales_rep_id
+LEFT    JOIN (select  
+                wt.sales_rep_id,
+                max(case when wt.week_name='W_1_DEC-24' then quantity else 0 end) stw1,
+                max(case when wt.week_name='W_2_DEC-24' then quantity else 0 end) stw2,
+                max(case when wt.week_name='W_3_DEC-24' then quantity else 0 end) stw3,
+                max(case when wt.week_name='W_4_DEC-24' then quantity else 0 end) stw4,
+                max(case when wt.week_name='W_5_DEC-24' then quantity else 0 end) stw5
+        from    appsm.pt_sr_weekly_target wt
+        where   wt.product_cat_id =103
+        group   by wt.sales_rep_id
+            ) sdt
+        ON srt.sales_rep_id=sdt.sales_rep_id
+LEFT    JOIN (
+            select  sales_rep_id,sum(quantity) total_target
+            from    appsm.sales_rep_monthly_target
+            where   month_name='01-DEC-24'
+            and     product_id in (9,10)
+            group   by sales_rep_id
+             )tar
+        ON srt.sales_rep_id=tar.sales_rep_id
+LEFT    JOIN (SELECT  sales.sales_rep_id,
+                sum(case when txn_dt between '01-DEC-24' and '06-DEC-24' then sales.quantity else 0 end) sqw1,
+                sum(case when txn_dt between '07-DEC-24' and '13-DEC-24' then sales.quantity else 0 end) sqw2,
+                sum(case when txn_dt between '14-DEC-24' and '20-DEC-24' then sales.quantity else 0 end) sqw3,
+                sum(case when txn_dt between '21-DEC-24' and '27-DEC-24' then sales.quantity else 0 end) sqw4,
+                sum(case when txn_dt between '28-DEC-24' and '31-DEC-24' then sales.quantity else 0 end) sqw5,
+                sum(case when txn_dt between '01-DEC-24' and '31-DEC-24' then sales.quantity else 0 end) totalSales
+        FROM    appsm.daily_invoice_summary_cat sales
+        where   sales.product_cat_id = 103
+        AND     sales.inv_type = 'I'
+        GROUP   BY sales.sales_rep_id
+            ) sales
+        ON srt.sales_rep_id=sales.sales_rep_id
+group   by vta.wing_id ,vta.wing_name ,vta.division_id ,vta.division_name ,vta.teritory_id ,
+        vta.teritory_name ,vta.zone_id ,vta.zone_name ,sr.sales_rep_id ,sr.sales_rep_name
+order   by vta.wing_id, vta.division_id, vta.teritory_id,vta.zone_id,sr.sales_rep_id

@@ -1,0 +1,78 @@
+select  id,
+        salesRepId,
+        salesRepName,
+        routeId,
+        routeName,
+        zoneName,
+        assignStatus,
+        frequency
+From (select  t1.id,
+        t1.sales_rep_id salesRepId,
+        t1.sales_rep_name salesRepName,
+        t1.route_id routeId,
+        t1.route_name routeName,
+        t1.zone_name zoneName,
+        NVL(t2.route_id,'0')assignStatus,
+        t1.visit_frequency frequency
+from (select  sr.id,
+        sr.sales_rep_id,
+        sr.sales_rep_name,
+        v.route_id,
+        v.route_name,
+        v.zone_name,
+        srt.visit_frequency
+from sales_rep sr
+JOIN sales_rep_teritory srt on sr.id=srt.sales_rep_id
+JOIN v_teritory_all v ON srt.teritory_id=v.route_id
+where v.teritory_id=1043
+and   srt.visit_frequency = 6)t1
+LEFT JOIN
+(select distinct  v.route_id
+from distributor_sales_out_daily ds
+JOIN v_teritory_all v on ds.route_id=v.route_id
+where to_date(to_char(ds.add_date,'dd-MON-yy'),'dd-MON-yy') between to_date(:targetDate,'dd-MON-yy') and sysdate +1
+and v.teritory_id=1043)t2
+ON t1.route_id=t2.route_id
+UNION ALL
+select  t1.id,
+        t1.sales_rep_id,
+        t1.sales_rep_name,
+        t1.route_id,
+        t1.route_name,
+        t1.zone_name,
+        NVL(t2.route_id,'0')assignStatus,
+        t1.visit_frequency
+from (select  sr.id,
+        sr.sales_rep_id,
+        sr.sales_rep_name,
+        v.route_id,
+        v.route_name,
+        v.zone_name,
+        srt.visit_frequency
+from sales_rep sr
+JOIN sales_rep_teritory srt on sr.id=srt.sales_rep_id
+JOIN v_teritory_all v ON srt.teritory_id=v.route_id
+JOIN sales_rep_route_visit_day srvd ON srt.teritory_id=srvd.route_id
+JOIN DISTRIBUTOR_TERITORY dt ON srt.teritory_id=dt.teritory_id
+where v.teritory_id=1043
+and   srt.visit_frequency <> 6
+and   trim(srvd.visit_day)=:dayName
+)t1
+LEFT JOIN
+(select distinct  v.route_id
+from distributor_sales_out_daily ds
+JOIN v_teritory_all v on ds.route_id=v.route_id
+where to_date(to_char(ds.add_date,'dd-MON-yy'),'dd-MON-yy') between to_date(:targetDate,'dd-MON-yy') and sysdate +1
+and v.teritory_id=1043)t2
+ON t1.route_id=t2.route_id
+)
+where regexp_like(salesRepId || salesRepName || routeName || zoneName, :id, 'i')
+and routeName not like 'TMA%'
+and routeName not like 'PRIME%'
+and routeName not like 'SALES%'
+and routeName not like 'PRISON%'
+order by id;
+
+
+
+

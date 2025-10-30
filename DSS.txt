@@ -1,0 +1,109 @@
+
+
+SELECT to_char(to_date('10-2024','mm-yyyy')+0,'Day')dd1,
+to_char(to_date('10-2024','mm-yyyy')+1,'Day')dd2,
+to_char(to_date('10-2024','mm-yyyy')+2,'Day')dd3,
+to_char(to_date('10-2024','mm-yyyy')+3,'Day')dd4,
+to_char(to_date('10-2024','mm-yyyy')+4,'Day')dd5,
+to_char(to_date('10-2024','mm-yyyy')+5,'Day')dd6,
+to_char(to_date('10-2024','mm-yyyy')+6,'Day')dd7,
+to_char(to_date('10-2024','mm-yyyy')+7,'Day')dd8,
+to_char(to_date('10-2024','mm-yyyy')+8,'Day')dd9,
+to_char(to_date('10-2024','mm-yyyy')+9,'Day')dd10,
+to_char(to_date('10-2024','mm-yyyy')+10,'Day')dd11,
+to_char(to_date('10-2024','mm-yyyy')+11,'Day')dd12,
+to_char(to_date('10-2024','mm-yyyy')+12,'Day')dd13,
+to_char(to_date('10-2024','mm-yyyy')+13,'Day')dd14,
+to_char(to_date('10-2024','mm-yyyy')+14,'Day')dd15,
+to_char(to_date('10-2024','mm-yyyy')+15,'Day')dd16,
+to_char(to_date('10-2024','mm-yyyy')+16,'Day')dd17,
+to_char(to_date('10-2024','mm-yyyy')+17,'Day')dd18,
+to_char(to_date('10-2024','mm-yyyy')+18,'Day')dd19,
+to_char(to_date('10-2024','mm-yyyy')+19,'Day')dd20,
+to_char(to_date('10-2024','mm-yyyy')+20,'Day')dd21,
+to_char(to_date('10-2024','mm-yyyy')+21,'Day')dd22,
+to_char(to_date('10-2024','mm-yyyy')+22,'Day')dd23,
+to_char(to_date('10-2024','mm-yyyy')+23,'Day')dd24,
+to_char(to_date('10-2024','mm-yyyy')+24,'Day')dd25,
+to_char(to_date('10-2024','mm-yyyy')+25,'Day')dd26,
+to_char(to_date('10-2024','mm-yyyy')+26,'Day')dd27,
+to_char(to_date('10-2024','mm-yyyy')+27,'Day')dd28,
+to_char(to_date('10-2024','mm-yyyy')+28,'Day')dd29,
+to_char(to_date('10-2024','mm-yyyy')+29,'Day')dd30,
+to_char(to_date('10-2024','mm-yyyy')+30,'Day')dd31,
+territoryName, zoneName, routeName,
+( consumer_code || '-' || "Outlet Name" || '/' || MOBILE_NO ) outlet_details, consumer_id consumerId, product_name,
+count(DISTINCT consumer_id) OVER (PARTITION BY route_id) outletCount,
+sum(d_01) d1,sum(d_02) d2,sum(d_03) d3,sum(d_04)d4,sum(d_05)d5,sum(d_06)d6,sum(d_07)d7,sum(d_08)d8,sum(d_09)d9,sum(d_10)d10,sum(d_11)d11,sum(d_12)d12,sum(d_13)d13,sum(d_14)d14,sum(d_15)d15,sum(d_16)d16,sum(d_17)d17,sum(d_18)d18,sum(d_19)d19,sum(d_20)d20,sum(d_21)d21,sum(d_22)d22,sum(d_23)d23,sum(d_24)d24,sum(d_25)d25,sum(d_26)d26,sum(d_27)d27,sum(d_28)d28,sum(d_29)d29,sum(d_30)d30,sum(d_31)d31,sum(mon_total) m_total,sum(lifting_time) lifting_time
+FROM (
+SELECT vta.teritory_name territoryName, vta.zone_name zoneName, vta.route_name routeName, vta.route_id, c.TRADE_LICENSE_NAME "Outlet Name", c.id consumer_id, c.consumer_code, c.MOBILE_NO,
+prod.PRODUCT_DESC product_name,
+sum(case when to_char(vin.txn_dt,'dd') ='01' then vin.quantity else 0 end) d_01,
+sum(case when to_char(vin.txn_dt,'dd') ='02' then vin.quantity else 0 end) d_02,
+sum(case when to_char(vin.txn_dt,'dd') ='03' then vin.quantity else 0 end) d_03,
+sum(case when to_char(vin.txn_dt,'dd') ='04' then vin.quantity else 0 end) d_04,
+sum(case when to_char(vin.txn_dt,'dd') ='05' then vin.quantity else 0 end) d_05,
+sum(case when to_char(vin.txn_dt,'dd') ='06' then vin.quantity else 0 end) d_06,
+sum(case when to_char(vin.txn_dt,'dd') ='07' then vin.quantity else 0 end) d_07,
+sum(case when to_char(vin.txn_dt,'dd') ='08' then vin.quantity else 0 end) d_08,
+sum(case when to_char(vin.txn_dt,'dd') ='09' then vin.quantity else 0 end) d_09,
+sum(case when to_char(vin.txn_dt,'dd') ='10' then vin.quantity else 0 end) d_10,
+sum(case when to_char(vin.txn_dt,'dd') ='11' then vin.quantity else 0 end) d_11,
+sum(case when to_char(vin.txn_dt,'dd') ='12' then vin.quantity else 0 end) d_12,
+sum(case when to_char(vin.txn_dt,'dd') ='13' then vin.quantity else 0 end) d_13,
+sum(case when to_char(vin.txn_dt,'dd') ='14' then vin.quantity else 0 end) d_14,
+sum(case when to_char(vin.txn_dt,'dd') ='15' then vin.quantity else 0 end) d_15,
+sum(case when to_char(vin.txn_dt,'dd') ='16' then vin.quantity else 0 end) d_16,
+sum(case when to_char(vin.txn_dt,'dd') ='17' then vin.quantity else 0 end) d_17,
+sum(case when to_char(vin.txn_dt,'dd') ='18' then vin.quantity else 0 end) d_18,
+sum(case when to_char(vin.txn_dt,'dd') ='19' then vin.quantity else 0 end) d_19,
+sum(case when to_char(vin.txn_dt,'dd') ='20' then vin.quantity else 0 end) d_20,
+sum(case when to_char(vin.txn_dt,'dd') ='21' then vin.quantity else 0 end) d_21,
+sum(case when to_char(vin.txn_dt,'dd') ='22' then vin.quantity else 0 end) d_22,
+sum(case when to_char(vin.txn_dt,'dd') ='23' then vin.quantity else 0 end) d_23,
+sum(case when to_char(vin.txn_dt,'dd') ='24' then vin.quantity else 0 end) d_24,
+sum(case when to_char(vin.txn_dt,'dd') ='25' then vin.quantity else 0 end) d_25,
+sum(case when to_char(vin.txn_dt,'dd') ='26' then vin.quantity else 0 end) d_26,
+sum(case when to_char(vin.txn_dt,'dd') ='27' then vin.quantity else 0 end) d_27,
+sum(case when to_char(vin.txn_dt,'dd') ='28' then vin.quantity else 0 end) d_28,
+sum(case when to_char(vin.txn_dt,'dd') ='29' then vin.quantity else 0 end) d_29,
+sum(case when to_char(vin.txn_dt,'dd') ='30' then vin.quantity else 0 end) d_30,
+sum(case when to_char(vin.txn_dt,'dd') ='31' then vin.quantity else 0 end) d_31,
+sum(case when to_char(vin.txn_dt,'mm-yyyy') = '10-2024' then vin.quantity else 0 end) mon_total,
+case when to_char(vin.txn_dt,'mm-yyyy') = '10-2024' then count(DISTINCT to_char(vin.txn_dt,'dd-mm-yyyy')) else 0 end lifting_time,
+sum(case when c.status = 1 or vin2.sales_quantity > 0 then 1 else 0 end) show_status
+FROM APPSM.product prod
+JOIN APPSM.v_product_consumer p ON p.product_id = prod.product_id AND prod.is_active=1
+JOIN appsm.CONSUMER c ON p.CONSUMER_ID = c.ID
+JOIN appsm.CONSUMER_TERITORY ct ON p.CONSUMER_ID = ct.CONSUMER_ID
+JOIN appsm.V_TERITORY_ALL vta ON ct.TERITORY_ID = vta.ROUTE_ID
+AND vta.teritory_id = 1005
+AND vta.zone_id = 5015
+--AND vta.route_id = 10122
+LEFT join (SELECT * FROM APPSM.v_sales_rep_inv_prod WHERE to_char(txn_dt,'mm-yyyy') = '10-2024') vin
+on p.product_id=vin.product_id and p.consumer_id=vin.consumer_id
+AND p.SALES_REP_ID = vin.SALES_REP_ID
+AND prod.PRODUCT_ID = vin.PRODUCT_ID
+LEFT JOIN   (
+            SELECT
+                    consumer_id,
+                    SUM(quantity) sales_quantity
+            FROM    APPSM.v_sales_rep_inv_prod
+            WHERE   to_char(txn_dt,'mm-yyyy')= '10-2024'
+            GROUP   BY consumer_id
+            ) vin2
+            ON p.consumer_id = vin2.consumer_id
+group BY vta.teritory_name, vta.zone_name, vta.route_name, vta.route_id, c.id, c.consumer_code, prod.PRODUCT_DESC, c.TRADE_LICENSE_NAME, c.MOBILE_NO , to_char(vin.txn_dt,'mm-yyyy') )
+WHERE "Outlet Name" IS NOT NULL
+AND show_status > 0
+GROUP BY territoryName, zonename, routename, "Outlet Name", MOBILE_NO, product_name, consumer_id, consumer_code, route_id
+ORDER BY route_id, consumer_id, CASE 
+        WHEN product_name in ('Marise') THEN 1
+        WHEN product_name in ('BD','Sunmoon') THEN 2
+        WHEN product_name IN ('Special Abul Bidi') then 3
+        WHEN product_name IN ('Existing Abul Bidi/ 42 No. Abul Bidi') then 4
+        WHEN product_name in ('Flame Box', 'Salmon') THEN 5
+        WHEN product_name in ('Aster') THEN 6
+        ELSE 7
+    END
+;

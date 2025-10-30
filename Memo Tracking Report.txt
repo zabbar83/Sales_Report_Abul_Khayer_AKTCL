@@ -1,0 +1,194 @@
+select  wing_id wingId,
+        wing_name wingName,
+        division_id divisionId,
+        division_name divisionName,
+        teritory_id teritoryId,
+        teritory_name teritoryName,
+        count(route_id) totalRoute,
+        count(case when memo_per <50 then route_id end) nosOfRoute,
+        LISTAGG(case when memo_per <50 then route_id end,', ') WITHIN GROUP (ORDER BY teritory_id) route_id,
+        LISTAGG(case when memo_per <50 then route_name end,', ') WITHIN GROUP (ORDER BY teritory_id) route_name
+from
+(select  
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        vta.route_id,
+        vta.route_name,
+        NVL(case
+                when p2.memo_count is null and p1.memo_count is null then 0
+                when p1.memo_count > 0 and p2.memo_count is null then 100
+                when p2.memo_count > 0 then (p1.memo_count/p2.memo_count) * 100
+                else 0
+            end,0) memo_per
+from    (select * 
+        from appsm.v_teritory_all 
+        where route_name NOT LIKE 'TMA%'
+        AND route_name NOT LIKE 'PRIME%'
+        AND route_name NOT LIKE 'PRISON%'
+        AND route_name NOT LIKE 'SALES_MARKETING%') vta
+JOIN    (
+        SELECT
+                srt.teritory_id route_id
+        FROM    appsm.sales_rep_teritory srt
+        WHERE   srt.visit_frequency = 6
+        UNION ALL
+        SELECT
+                srt.teritory_id route_id
+        FROM    appsm.sales_rep_teritory srt
+        JOIN    appsm.sales_rep_route_visit_day srrvd
+                ON srt.teritory_id = srrvd.route_id
+                AND srt.sales_rep_id = srrvd.sales_rep_id
+                AND srt.visit_frequency IN(2,3)
+                AND INITCAP(TRIM(srrvd.visit_day)) = (CASE
+                                                        WHEN TRIM(TO_CHAR(SYSDATE-1,'Day')) = 'Friday' THEN TRIM(TO_CHAR(SYSDATE-2,'Day'))
+                                                        ELSE TRIM(TO_CHAR(SYSDATE-1,'Day'))
+                                                    END)
+        ) dr ON vta.route_id=dr.route_id
+LEFT    JOIN 
+            (SELECT  dayf.route_id,
+        sale.memo_count
+        FROM
+        (SELECT  srt.route_id,
+                to_char(srt.past_date,'DD-MON-YY')past_date,
+                srt.day_name
+        FROM
+                (
+                SELECT
+                        srt.teritory_id route_id,
+                        CASE
+                            WHEN TRIM(TO_CHAR((SYSDATE-1),'Day')) = 'Friday' THEN SYSDATE-2
+                            ELSE SYSDATE-1
+                        END past_date,
+                        CASE
+                            WHEN TRIM(TO_CHAR(SYSDATE-1,'Day')) = 'Friday' THEN TRIM(TO_CHAR(SYSDATE-2,'Day'))
+                            ELSE TRIM(TO_CHAR(SYSDATE-1,'Day'))
+                        END day_name
+                FROM    appsm.sales_rep_teritory srt
+                WHERE   srt.visit_frequency = 6
+                UNION   ALL
+                SELECT
+                        route_id,
+                        past_date,
+                        day_name
+                FROM
+                        (
+                        SELECT
+                                srt.teritory_id route_id,
+                                INITCAP(TRIM(srrvd.visit_day)) visit_day,
+                                dn.past_date,
+                                dn.day_name,
+                                RANK() OVER (PARTITION BY srt.teritory_id ORDER BY dn.past_date DESC) AS rank
+                        FROM    appsm.sales_rep_teritory srt
+                        JOIN    appsm.sales_rep_route_visit_day srrvd
+                                ON srt.sales_rep_id = srrvd.sales_rep_id
+                                AND srt.teritory_id = srrvd.route_id
+                                AND srt.visit_frequency != 6
+                        JOIN    (
+                                SELECT
+                                        *
+                                FROM
+                                        (
+                                        SELECT
+                                                (SYSDATE-1) - LEVEL + 1 AS past_date,
+                                                TRIM(TO_CHAR((SYSDATE-1) - LEVEL + 1, 'Day')) AS day_name
+                                        FROM    dual
+                                        CONNECT BY LEVEL <= 7
+                                        )
+                                WHERE   day_name != 'Friday'
+                                ) dn
+                                ON srrvd.visit_day = dn.day_name
+                        )
+                WHERE   rank = 1
+                ) srt
+        )dayf
+        JOIN    
+                (select ct.teritory_id route_id,
+                        to_char(im.txn_dt,'DD-MON-YY') memo_date,
+                        count(distinct im.inv_no) memo_count
+                from    appsm.consumer_teritory ct 
+                JOIN    appsm.invoice_main im on ct.consumer_id=im.consumer_id
+                JOIN    appsm.invoice_items ii on im.inv_no=ii.inv_no
+                where   to_date(to_char(im.txn_dt,'DD_MON-YY'),'DD_MON-YY') BETWEEN to_date(sysdate-9,'DD_MON-YY') and to_date(sysdate,'DD_MON-YY')
+                and     im.inv_type='I'
+                and     ii.quantity > 0
+                group   by ct.teritory_id,to_char(im.txn_dt,'DD-MON-YY'))sale
+        ON dayf.route_id=sale.route_id and dayf.past_date=sale.memo_date
+        )p1
+            ON vta.route_id=p1.route_id
+LEFT    JOIN 
+            (SELECT  dayf.route_id,
+                sale.memo_count
+        FROM
+        (SELECT  srt.route_id,
+                to_char(srt.past_date,'DD-MON-YY')past_date,
+                srt.day_name
+        FROM
+                (
+                SELECT
+                        srt.teritory_id route_id,
+                        CASE
+                            WHEN TRIM(TO_CHAR((SYSDATE-2),'Day')) = 'Friday' THEN SYSDATE-3
+                            ELSE SYSDATE-2
+                        END past_date,
+                        CASE
+                            WHEN TRIM(TO_CHAR(SYSDATE-2,'Day')) = 'Friday' THEN TRIM(TO_CHAR(SYSDATE-3,'Day'))
+                            ELSE TRIM(TO_CHAR(SYSDATE-2,'Day'))
+                        END day_name
+                FROM    appsm.sales_rep_teritory srt
+                WHERE   srt.visit_frequency = 6
+                UNION   ALL
+                SELECT
+                        route_id,
+                        past_date,
+                        day_name
+                FROM
+                        (
+                        SELECT
+                                srt.teritory_id route_id,
+                                INITCAP(TRIM(srrvd.visit_day)) visit_day,
+                                dn.past_date,
+                                dn.day_name,
+                                RANK() OVER (PARTITION BY srt.teritory_id ORDER BY dn.past_date DESC) AS rank
+                        FROM    appsm.sales_rep_teritory srt
+                        JOIN    appsm.sales_rep_route_visit_day srrvd
+                                ON srt.sales_rep_id = srrvd.sales_rep_id
+                                AND srt.teritory_id = srrvd.route_id
+                                AND srt.visit_frequency != 6
+                        JOIN    (
+                                SELECT
+                                        *
+                                FROM
+                                        (
+                                        SELECT
+                                                (SYSDATE-2) - LEVEL + 1 AS past_date,
+                                                TRIM(TO_CHAR((SYSDATE-2) - LEVEL + 1, 'Day')) AS day_name
+                                        FROM    dual
+                                        CONNECT BY LEVEL <= 7
+                                        )
+                                WHERE   day_name != 'Friday'
+                                ) dn
+                                ON srrvd.visit_day = dn.day_name
+                        )
+                WHERE   rank = 1
+                ) srt
+        )dayf
+        JOIN    
+                (select ct.teritory_id route_id,
+                        to_char(im.txn_dt,'DD-MON-YY') memo_date,
+                        count(distinct im.inv_no) memo_count
+                from    appsm.consumer_teritory ct 
+                JOIN    appsm.invoice_main im on ct.consumer_id=im.consumer_id
+                JOIN    appsm.invoice_items ii on im.inv_no=ii.inv_no
+                where   to_date(to_char(im.txn_dt,'DD_MON-YY'),'DD_MON-YY') BETWEEN to_date(sysdate-9,'DD_MON-YY') and to_date(sysdate,'DD_MON-YY')
+                and     im.inv_type='I'
+                and     ii.quantity > 0
+                group   by ct.teritory_id,to_char(im.txn_dt,'DD-MON-YY'))sale
+        ON dayf.route_id=sale.route_id and dayf.past_date=sale.memo_date)p2
+            ON vta.route_id=p2.route_id
+            )
+group  by wing_id,wing_name,division_id,division_name,teritory_id,teritory_name
+order  by wing_id,division_id,teritory_id

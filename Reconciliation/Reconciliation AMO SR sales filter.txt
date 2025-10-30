@@ -1,0 +1,191 @@
+select route.WING_ID wingId,
+route.WING_NAME wingName,
+route.DIVISION_ID divisionId,
+route.DIVISION_NAME divisionName,
+route.TERITORY_ID teritoryId,
+route.TERITORY_NAME teritoryName,
+route.ZONE_ID zoneId,
+route.ZONE_NAME zoneName,
+route.ROUTE_ID routeId,
+route.ROUTE_NAME routeName,
+NVL(OUT.SMA_SALES_OUT,0) smaOut,
+NVL(OUT.MSB_SALES_OUT,0) msbOut,
+NVL(OUT.BDDF_SALES_OUT,0) bddfOut,
+NVL(OUT.BDFINE_CUT_SALES_OUT,0) bdfcOut,
+NVL(OUT.BD_ADVANCED,0) bdadOut,
+NVL(OUT.SAB_SALES_OUT,0) sabOut,
+NVL(OUT.EAB_SALES_OUT,0) eabOut,
+NVL(OUT.FLAMEBOX_SALES_OUT,0) flOut,
+NVL(OUT.SALMON_SALES_OUT,0) salOut,
+NVL(OUT.ASTER_SALES_OUT,0) asterOut,
+NVL(OUT.ASTER_ST_SALES_OUT,0) asterstOut,
+NVL(RETURN.SMA_RETURN,0) smaReturn,
+NVL(RETURN.MSB_PRODUCT_RETURN,0) msbReturn,
+NVL(RETURN.BDDF_PRODUCT_RETURN,0) bddfReturn,
+NVL(RETURN.BDFINE_CUT_PRODUCT_RETURN,0) bdfcReturn,
+NVL(RETURN.BD_ADVANCED,0) bdadReturn,
+NVL(RETURN.SAB_PRODUCT_RETURN,0) sabReturn,
+NVL(RETURN.EAB_PRODUCT_RETURN,0) eabReturn,
+NVL(RETURN.FLAMEBOX_PRODUCT_RETURN,0) flReturn,
+NVL(RETURN.SALMON_PRODUCT_RETURN,0) salReturn,
+NVL(RETURN.ASTER_PRODUCT_RETURN,0) asterReturn,
+NVL(RETURN.ASTER_ST_PRODUCT_RETURN,0) asterstReturn,
+NVL(RETURN.reason, ' ') reason,
+NVL(OUT.SMA_SALES_OUT - RETURN.SMA_RETURN,0) smaSalesAmo,
+NVL(OUT.MSB_SALES_OUT - RETURN.MSB_PRODUCT_RETURN,0) msbSalesAmo,
+NVL(OUT.BDDF_SALES_OUT - RETURN.BDDF_PRODUCT_RETURN,0) bddfSalesAmo,
+NVL(OUT.BDFINE_CUT_SALES_OUT - RETURN.BDFINE_CUT_PRODUCT_RETURN,0) bdfcSalesAmo,
+NVL(OUT.BD_ADVANCED - RETURN.BD_ADVANCED,0) bdadSalesAmo,
+NVL(OUT.SAB_SALES_OUT - RETURN.SAB_PRODUCT_RETURN,0) sabSalesAmo,
+NVL(OUT.EAB_SALES_OUT - RETURN.EAB_PRODUCT_RETURN,0) eabSalesAmo,
+NVL(OUT.FLAMEBOX_SALES_OUT - RETURN.FLAMEBOX_PRODUCT_RETURN,0) flSalesAmo,
+NVL(OUT.SALMON_SALES_OUT - RETURN.SALMON_PRODUCT_RETURN,0) salSalesAmo,
+NVL(OUT.ASTER_SALES_OUT - RETURN.ASTER_PRODUCT_RETURN,0) asterSalesAmo,
+NVL(OUT.ASTER_ST_SALES_OUT - RETURN.ASTER_ST_PRODUCT_RETURN,0) asterstSalesAmo,
+NVL(SALES.SMA_SALES,0) smaSalesSr,
+NVL(SALES.MSB_SALES,0) msbSalesSr,
+NVL(SALES.BDDF_SALES,0) bddfSalesSr,
+NVL(SALES.BDFINE_CUT_SALES,0) bdfcSalesSr,
+NVL(SALES.BD_ADVANCED,0) bdadSalesSr,
+NVL(SALES.SAB_SALES,0) sabSalesSr,
+NVL(SALES.EAB_SALES,0) eabSalesSr,
+NVL(SALES.FLAMEBOX_SALES,0) flSalesSr,
+NVL(SALES.SALMON_SALES,0) salSalesSr,
+NVL(SALES.ASTER_SALES,0) asterSalesSr,
+NVL(SALES.ASTER_ST_SALES,0) asterstSalesSr,
+NVL(SALES.SMA_SALES - (OUT.SMA_SALES_OUT - RETURN.SMA_RETURN),0) smaDiff,
+NVL(SALES.MSB_SALES - (OUT.MSB_SALES_OUT - RETURN.MSB_PRODUCT_RETURN),0) msbDiff,
+NVL(SALES.BDDF_SALES - (OUT.BDDF_SALES_OUT - RETURN.BDDF_PRODUCT_RETURN),0) bddfDiff,
+NVL(SALES.BDFINE_CUT_SALES - (OUT.BDFINE_CUT_SALES_OUT - RETURN.BDFINE_CUT_PRODUCT_RETURN),0) bdfcDiff,
+NVL(SALES.BD_ADVANCED - (OUT.BD_ADVANCED - RETURN.BD_ADVANCED),0) bdadSalesDiff,
+NVL(SALES.SAB_SALES - (OUT.SAB_SALES_OUT - RETURN.SAB_PRODUCT_RETURN),0) sabDiff,
+NVL(SALES.EAB_SALES - (OUT.EAB_SALES_OUT - RETURN.EAB_PRODUCT_RETURN),0) eabDiff,
+NVL(SALES.FLAMEBOX_SALES - (OUT.FLAMEBOX_SALES_OUT - RETURN.FLAMEBOX_PRODUCT_RETURN),0) flDiff,
+NVL(SALES.SALMON_SALES - (OUT.SALMON_SALES_OUT - RETURN.SALMON_PRODUCT_RETURN),0) salDiff,
+NVL(SALES.ASTER_SALES - (OUT.ASTER_SALES_OUT - RETURN.ASTER_PRODUCT_RETURN),0) asterDiff,
+NVL(SALES.ASTER_ST_SALES - (OUT.ASTER_ST_SALES_OUT - RETURN.ASTER_ST_PRODUCT_RETURN),0) asterstDiff
+from (
+select vta.wing_id, vta.wing_name, vta.division_id, 
+vta.division_name, vta.teritory_id,vtA.teritory_name,
+vta.zone_id, vta.zone_name, vta.route_id, vta.route_name
+from appsm.sales_rep_route_frequency f,  appsm.sales_rep sr ,
+appsm.v_teritory_all vta , appsm.sales_rep_teritory srt
+where vta.route_id=srt.TERITORY_ID
+and f.sales_rep_id=srt.sales_rep_id
+and srt.sales_rep_id=sr.id
+and f.VISIT_FREQ=6
+and vta.ZONE_name NOT like 'TMA%'
+AND vta.ZONE_name NOT like 'PRIME%'
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     vta.route_id like :routeId || '%'
+union all
+select vta.wing_id, vta.wing_name, vta.division_id, vta.division_name, vta.teritory_id,vtA.teritory_name,
+vta.zone_id, vta.zone_name, vta.route_id, vta.route_name
+from 
+appsm.v_teritory_all vta , appsm.sales_rep_ROUTE_VISIT_DAY V , appsm.sales_rep sr
+WHERE VTA.ROUTE_ID=V.ROUTE_ID
+and sr.id=v.sales_rep_id
+and TRIM(INITCAP(VISIT_DAY)) = TRIM(INITCAP(TO_CHAR(TO_DATE(:targetDate, 'DD-MM-YYYY'), 'Day')))
+and vta.ZONE_name NOT like 'TMA%'
+AND vta.ZONE_name NOT like 'PRIME%'
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     vta.route_id like :routeId || '%') route
+LEFT join 
+
+(
+SELECT sod.route_id,
+SUM (case when p.product_ID IN (16,17) then sod.quantity else 0 end ) SMA_SALES_OUT,
+SUM (case when p.product_ID IN (4,5) then sod.quantity else 0 end ) MSB_SALES_OUT,
+SUM (case when p.product_ID IN (22,23) then sod.quantity else 0 end ) BDDF_SALES_OUT,
+SUM (case when p.product_ID IN (25,26) then sod.quantity else 0 end ) BDFINE_CUT_SALES_OUT,
+SUM (case when p.product_ID IN (28,29) then sod.quantity else 0 end ) BD_ADVANCED,
+SUM (case when p.product_ID IN (7,15) then sod.quantity else 0 end ) SAB_SALES_OUT,
+SUM (case when p.product_ID IN (8) then sod.quantity else 0 end ) EAB_SALES_OUT,
+SUM (case when p.product_ID IN (9) then sod.quantity else 0 end ) FLAMEBOX_SALES_OUT,
+SUM (case when p.product_ID IN (10) then sod.quantity else 0 end ) SALMON_SALES_OUT,
+SUM (case when p.product_ID IN (24) then sod.quantity else 0 end ) ASTER_SALES_OUT,
+SUM (case when p.product_ID IN (27) then sod.quantity else 0 end ) ASTER_ST_SALES_OUT
+from appsm.distributor_sales_out_daily sod
+JOIN appsm.v_teritory_all vta on sod.route_id=vta.route_id
+JOIN APPSM.PRODUCT P ON P.PRODUCT_ID=SOD.PRODUCT_ID
+join appsm.users_roles ur on ur.users_user_id=sod.add_user
+join appsm.role r on ur.roles_id=r.id  
+WHERE  to_char(target_date,'DD-MM-YYYY')=:targetDate
+AND     R.ID=17
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     vta.route_id like :routeId || '%'
+group   by sod.route_id) out on  out.route_id=route.route_id
+
+LEFT join 
+
+(SELECT dpr.route_id,
+listagg (dpr.reason, ', ') within group (order by dpr.route_id) reason,
+SUM (case when p.product_ID IN (16,17) then dpr.quantity else 0 end ) SMA_RETURN,
+SUM (case when p.product_ID IN (4,5) then dpr.quantity else 0 end ) MSB_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (22,23) then dpr.quantity else 0 end ) BDDF_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (25,26) then dpr.quantity else 0 end ) BDFINE_CUT_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (28,29) then dpr.quantity else 0 end ) BD_ADVANCED,
+SUM (case when p.product_ID IN (7,15) then dpr.quantity else 0 end ) SAB_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (8) then dpr.quantity else 0 end ) EAB_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (9) then dpr.quantity else 0 end ) FLAMEBOX_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (10) then dpr.quantity else 0 end ) SALMON_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (24) then dpr.quantity else 0 end ) ASTER_PRODUCT_RETURN,
+SUM (case when p.product_ID IN (27) then dpr.quantity else 0 end ) ASTER_ST_PRODUCT_RETURN
+from appsm.distributor_PRODUCT_return dpr
+JOIN appsm.v_teritory_all vta on dpr.route_id=vta.route_id
+JOIN APPSM.PRODUCT P ON P.PRODUCT_ID=dpr.PRODUCT_ID
+join appsm.users_roles ur on ur.users_user_id=dpr.add_user
+join appsm.role r on ur.roles_id=r.id  
+WHERE   to_char(target_date,'DD-MM-YYYY')=:targetDate
+AND     R.ID=17
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     vta.route_id like :routeId || '%'
+group   by dpr.route_id) return on return.route_id=out.route_id
+
+LEFT join 
+
+(
+select 
+vta.route_id,
+SUM (case when p.product_ID IN (16,17) then ii.quantity else 0 end ) SMA_SALES,
+SUM (case when p.product_ID IN (4,5) then ii.quantity else 0 end ) MSB_SALES,
+SUM (case when p.product_ID IN (22,23) then ii.quantity else 0 end ) BDDF_SALES,
+SUM (case when p.product_ID IN (25,26) then ii.quantity else 0 end ) BDFINE_CUT_SALES,
+SUM (case when p.product_ID IN (28,29) then ii.quantity else 0 end ) BD_ADVANCED,
+SUM (case when p.product_ID IN (7,15) then ii.quantity else 0 end ) SAB_SALES,
+SUM (case when p.product_ID IN (8) then ii.quantity else 0 end ) EAB_SALES,
+SUM (case when p.product_ID IN (9) then ii.quantity else 0 end ) FLAMEBOX_SALES,
+SUM (case when p.product_ID IN (10) then ii.quantity else 0 end ) SALMON_SALES,
+SUM (case when p.product_ID IN (24) then ii.quantity else 0 end ) ASTER_SALES,
+SUM (case when p.product_ID IN (27) then ii.quantity else 0 end ) ASTER_ST_SALES
+
+from 
+            appsm.consumer_teritory ct 
+join        appsm.v_teritory_all vta  on vta.route_id=ct.teritory_id
+and         vta.wing_id like :wingId || '%'
+and         vta.division_id like :divisionId || '%'
+and         vta.teritory_id like :teritoryId || '%'
+and         vta.zone_id like :zoneId || '%'
+and         vta.route_id like :routeId || '%'
+and         vta.zone_name not like 'TMA%'
+and         vta.zone_name not like 'PRIME%'
+left join   appsm.invoice_main PARTITION (OCT_24) im on im.consumer_id=ct.consumer_id
+and         im.INV_TYPE='I'
+AND         TO_char(im.txn_dt, 'DD-MM-YYYY')=:targetDate
+join        appsm.invoice_items PARTITION (OCT_24) ii on ii.inv_no=im.inv_no  
+JOIN        appsm.PRODUCT P ON P.PRODUCT_ID=II.PRODUCT_ID
+group by    vta.route_id
+) sales on sales.route_id=route.route_id
+order by route.WING_ID,route.DIVISION_ID,route.TERITORY_ID,route.ZONE_ID,route.ROUTE_ID

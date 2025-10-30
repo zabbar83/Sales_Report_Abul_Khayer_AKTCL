@@ -1,0 +1,93 @@
+delete from daily_invoice_summary_details where txn_dt  between  to_date(sysdate)-8 and to_date(sysdate);
+delete from daily_invoice_summary where txn_dt  between  to_date(sysdate)-8 and to_date(sysdate);
+delete from DAILY_INVOICE_SUMMARY_CAT where txn_dt  between  to_date(sysdate)-8 and to_date(sysdate);
+commit;
+insert into daily_invoice_summary_details
+select to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,it.product_id, count(*) brand_memo,sum(it.quantity) qty,0,sum(it.discount_amount) discount,sum(it.total_amount) total_amount,i.inv_type 
+from invoice_main     i,invoice_items  it,consumer_teritory ct
+where i.inv_no=it.inv_no
+--and ct.teritory_id=13001
+and   i.txn_dt  between to_date(sysdate)-8 and to_date(sysdate)
+and i.consumer_id=ct.consumer_id
+and it.quantity>0
+group by to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,it.product_id ,0,i.inv_type;
+insert into daily_invoice_summary
+select to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,count(distinct i.inv_no) total_memo,sum(it.discount_amount) discount,sum(it.total_amount) total_amount,i.inv_type,SUM(i.RECEIVED_AMOUNT) 
+from invoice_main   i,invoice_items it,consumer_teritory ct
+where i.inv_no=it.inv_no
+--and ct.teritory_id=13001
+and   i.txn_dt  between  to_date(sysdate)-8 and to_date(sysdate)
+and i.consumer_id=ct.consumer_id
+and it.quantity>0
+group by to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,i.inv_type;
+insert into DAILY_INVOICE_SUMMARY_CAT
+select to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,p.product_cat_id, count(distinct i.inv_no) brand_memo,sum(it.quantity) qty,sum(it.discount_amount) discount,sum(it.total_amount) total_amount,i.inv_type 
+from invoice_main  i,invoice_items  it,consumer_teritory ct,product p
+where i.inv_no=it.inv_no
+--and ct.teritory_id=13001
+and   i.txn_dt  between  to_date(sysdate)-8 and to_date(sysdate)
+and i.consumer_id=ct.consumer_id
+and it.quantity>0
+and p.product_id=it.product_id
+group by to_char(i.txn_dt,'DD-MM-YYYY'),i.sales_rep_id,ct.teritory_id,p.product_cat_id,i.inv_type;
+commit;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+--insert into FBO
+select SEQ_FBO_ID.nextval,st.teritory_id,nvl(outlet_no,0) outlet_no ,to_date(sysdate) target_date,st.visit_frequency,sysdate ,'ADMIN' user_id
+from sales_rep_teritory st left join(
+select st.teritory_id,count(*) outlet_no  from consumer_teritory ct,sales_rep_teritory st,consumer c
+where ct.teritory_id=st.teritory_id
+and c.id=ct.consumer_id
+and c.status=1
+and sysdate between st.ed and st.td
+and st.visit_frequency=6
+--and d.VISIT_DAY=trim(to_char(sysdate,'Day'))
+group by st.teritory_id, st.visit_frequency 
+union all
+select st.teritory_id,count(*) outlet_no  from consumer_teritory ct,sales_rep_teritory st,consumer c,sales_rep_route_visit_day d
+where ct.teritory_id=st.teritory_id
+and c.id=ct.consumer_id
+and c.status=1
+and sysdate between st.ed and st.td
+and st.visit_frequency in (2,3)
+and d.VISIT_DAY=trim(to_char(sysdate,'Day'))
+and st.teritory_id=d.route_id
+group by st.teritory_id, st.visit_frequency ) v 
+on  (st.teritory_id=v.teritory_id);
+COMMIT;
+
+
+
+
+
+
+
+
+
+delete from DAILY_STORE_VISIT_SUMMARY where VISIT_DATE  between (sysdate - 10) and sysdate-1;
+commit;
+INSERT INTO DAILY_STORE_VISIT_SUMMARY
+select  i.TARGET_DATE visit_date,i.sales_rep_id,ct.teritory_id, i.status,
+count(*) store_visit_count
+from STORE_VISIT  i,consumer_teritory ct
+where  i.consumer_id=ct.consumer_id
+and  i.target_date  between (sysdate - 10) and sysdate-1
+group by i.TARGET_DATE,i.sales_rep_id,ct.teritory_id, i.status;
+commit;
+ 

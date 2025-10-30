@@ -1,0 +1,40 @@
+--insert into monthly_day_info
+select
+        row_number() over(order by work_date) + (select max(id) from monthly_day_info) id,
+        work_date,
+        day_name,
+        week_name,
+        remaining_w_day,
+        case when remaining_w_day=1 then 1 else 0 end is_last,
+        rank () over(partition by substr(week_name,0,3) order by work_date )-1 first_day
+        
+from
+(SELECT
+        dl.work_day work_date,
+        dl.day_name,
+        'W_' || (CASE 
+            WHEN TO_CHAR(TRUNC(dl.work_day, 'MM'), 'D') = 7 THEN -- Month starts on Saturday
+                TRUNC((dl.work_day - TRUNC(dl.work_day, 'MM')) / 7) + 1
+            ELSE
+                TRUNC(((dl.work_day) - TRUNC(dl.work_day, 'MM') + TO_NUMBER(TO_CHAR(TRUNC(dl.work_day, 'MM'), 'D'))) / 7) + 1
+        END) || '_' || to_char(dl.work_day,'MON-YY')   AS week_name,
+        
+        CASE 
+            WHEN day_name = 'SATURDAY' THEN 6
+            WHEN day_name = 'SUNDAY' THEN 5
+            WHEN day_name = 'MONDAY' THEN 4
+            WHEN day_name = 'TUESDAY' THEN 3
+            WHEN day_name = 'WEDNESDAY' THEN 2
+            WHEN day_name = 'THURSDAY' THEN 1
+        END AS remaining_w_day
+    
+FROM
+(select work_day,day_name
+from(
+SELECT
+        trunc(to_date(:targetMonth,'DD-MON-YY'), 'MM') + LEVEL - 1 AS work_day,
+        trim(to_char(trunc(to_date(:targetMonth,'DD-MON-YY'), 'MM') + LEVEL - 1,'DAY')) day_name
+        FROM    dual
+CONNECT BY LEVEL <= last_day(to_date(:targetMonth,'DD-MON-YY')) - trunc(to_date(:targetMonth,'DD-MON-YY'), 'MM') + 1
+ )where day_name != 'FRIDAY') dl
+)order by work_date

@@ -1,0 +1,75 @@
+select  
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        vta.route_id routeId,
+        vta.route_name routeName,
+        f.outlet_quantity totalOutlet,
+        NVL(sv.consumerCount,0) visitedOutlet,
+        round(case when f.outlet_quantity > 0 then (sv.consumerCount/f.outlet_quantity)*100 else 0 end) visitPercentage,
+        NVL(sa.memo_outlet_count,0) memoOutlet,
+        round(case when f.outlet_quantity > 0 then (sa.memo_outlet_count/f.outlet_quantity)*100 else 0 end) memoTotalOutlet,
+        round(case when sv.consumerCount > 0 then (sa.memo_outlet_count/sv.consumerCount)*100 else 0 end) memoVisitedOutlet
+from    (select * from appsm.v_teritory_all where route_id in (select
+                                    route_id
+                            from    (
+                                    select
+                                            vta.teritory_id,
+                                            vta.route_id,
+                                            nvl((nvl(sum(rvo.visited_outlet),0)/sum(fbo.outlet_quantity))*100,0) visit_percentage
+                                    from    appsm.v_teritory_all vta
+                                    join    appsm.fbo
+                                            on vta.route_id = fbo.route_id
+                                            and vta.route_name not like 'TMA%'
+                                            and vta.route_name not like 'PRIME%'
+                                            and vta.route_name not like 'PRISON%'
+                                            and vta.route_name not like 'SALES_MARKETING%'
+                                            and fbo.outlet_quantity > 0
+                                            and fbo.target_date = :targetDate
+                                    left    join (
+                                            select
+                                                    ct.teritory_id route_id,
+                                                    count(distinct sv.consumer_id) visited_outlet
+                                            from    appsm.consumer_teritory ct
+                                            join    appsm.store_visit partition(AUG_25) sv
+                                                    on ct.consumer_id = sv.consumer_id
+                                                    and sv.status != 5
+                                                    and sv.target_date = :targetDate
+                                            group   by ct.teritory_id
+                                            ) rvo
+                                            on vta.route_id = rvo.route_id
+                                    group   by vta.teritory_id, vta.route_id
+                                    )
+                            where   visit_percentage <= :inputPercent
+                            and teritory_id = :teritoryId)
+        ) vta
+JOIN    appsm.fbo f on vta.route_id=f.route_id
+and     f.target_date=:targetDate
+LEFT    JOIN (select  
+                    ct.teritory_id route_id,
+                    count(case when sv.status=5 then ct.consumer_id else null end) consumerCount
+            from    appsm.consumer_teritory ct 
+            JOIN    appsm.v_teritory_all v on ct.teritory_id=v.route_id
+            AND     v.teritory_id=:teritoryId
+            JOIN    appsm.store_visit partition (AUG_25) sv on sv.consumer_id=ct.consumer_id
+            AND     sv.entry_time BETWEEN :targetDate || ' 12.00.00.000000000 AM' and :targetDate || ' 11.59.59.999999999 PM'
+            group   by ct.teritory_id
+            )sv on vta.route_id=sv.route_id
+LEFT    JOIN (select  
+                    v.route_id,
+                    count(distinct im.consumer_id) memo_outlet_count
+            from    appsm.v_teritory_all v
+            JOIN    appsm.consumer_teritory ct on v.route_id=ct.teritory_id
+            and     v.teritory_id=:teritoryId
+            and     v.route_name not like 'TMA%'
+            and     v.route_name not like 'PRIME%'
+            and     v.route_name not like 'PRISON%'
+            and     v.route_name not like 'SALES%'
+            JOIN    appsm.invoice_main partition (AUG_25) im on ct.consumer_id=im.consumer_id
+            AND     im.txn_dt BETWEEN :targetDate || ' 12.00.00.000000000 AM' and :targetDate || ' 11.59.59.999999999 PM'
+            and     im.inv_type='I'
+            JOIN    appsm.invoice_items partition (AUG_25) ii on im.inv_no=ii.inv_no
+            and     ii.quantity > 0
+            JOIN    appsm.product p on ii.product_id=p.product_id
+            group   by v.route_id
+        ) sa on vta.route_id=sa.route_id
+Order   by vta.zone_id,vta.route_id

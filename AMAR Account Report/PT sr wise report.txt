@@ -1,0 +1,168 @@
+SELECT  
+        vta.wing_id wingId,
+        vta.wing_name wingName,
+        vta.division_id divisionId,
+        vta.division_name divisionName,
+        vta.teritory_id teritoryId,
+        vta.teritory_name teritoryName,
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        sr.sales_rep_id srId,
+        sr.sales_rep_name srName,
+        LISTAGG(vta.route_id, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeId,
+        LISTAGG(vta.route_name, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeName,
+        :exDayCount exDay,
+        :exDayCount targetAchTime,
+        SUM(NVL(rwc.rwPoint,0)) actualAchTime,
+        SUM(NVL(rwc.rwsPoint,0)) totalAchPoint,
+        NVL(rph.rphPoint,0) redeemPoint,
+        --SUM(NVL(rwc.rwsPoint,0)) - NVL(rph.rphPoint,0) balancePoint,
+         NVL(SUM(blpoint.point),0) balancePoint,  --this line updated on 19-11-2024, this update has not been released in production
+        SUM(NVL(sdt.salesTarget,0)) salesTarget,
+        SUM(NVL(sales.totalSales,0)) totalSales,
+        SUM(NVL(acht.salesAchTarget,0)) salesAchTarget,
+        SUM(NVL(achs.totalAchSales,0)) totalAchSales,
+        :exDayCount - NVL(sum(achTimeSale),0) unAchDay,
+        
+        case when (count(distinct(case when rwc1.sales_rep_id is not null then srt.sales_rep_id end )))=1 then 'Yes' else 'No' end achSr1,
+        SUM(NVL(rwc1.rwsPoint,0)) totalAchPoint1,
+        SUM(NVL(sdt1.salesTarget,0)) salesTarget1,
+        SUM(NVL(sales1.totalSales,0)) totalSales1,
+        SUM(NVL(acht1.salesAchTarget,0)) salesAchTarget1,
+        SUM(NVL(achs1.totalAchSales,0)) totalAchSales1
+FROM    appsm.v_teritory_all vta
+JOIN    appsm.sales_rep_teritory srt ON vta.route_id=srt.teritory_id
+JOIN    appsm.sales_rep sr ON srt.sales_rep_id=sr.id
+and     vta.route_name NOT LIKE 'TMA%'
+and     vta.route_name NOT LIKE 'PRIME%'
+and     vta.route_name NOT LIKE 'PRISON%'
+and     vta.route_name NOT LIKE 'SALES_MARKETING%'
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     sr.sales_rep_id like :srId || '%'
+LEFT    JOIN (select  sales_rep_id,point
+                from    appsm.pt_sr_wise_summary
+                ) blpoint
+        ON srt.sales_rep_id=blpoint.sales_rep_id
+LEFT    JOIN (select  rw.sales_rep_id,rw.route_id,count(rw.point) rwPoint,sum(rw.point) rwsPoint
+                from    appsm.pt_route_wise rw
+                where   to_date(to_char(day_name,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                group   by rw.sales_rep_id,rw.route_id
+              ) rwc
+        ON srt.sales_rep_id=rwc.sales_rep_id and srt.teritory_id=rwc.route_id     
+LEFT    JOIN (select  sales_rep_id,sum(rph.redeem_point) rphPoint
+        from    appsm.pt_redeem_point_history rph
+        where   to_date(to_char(rph.add_date,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+        group   by  sales_rep_id
+            ) rph
+        ON srt.sales_rep_id=rph.sales_rep_id       
+LEFT    JOIN (select  sdt.sales_rep_id,sdt.route_id,sum(sdt.quantity) salesTarget
+                from    appsm.pt_sr_daily_target sdt
+                where   to_date(to_char(day_name,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                and     sdt.product_cat_id =103
+                group   by sdt.sales_rep_id,sdt.route_id
+            ) sdt
+        ON srt.sales_rep_id=sdt.sales_rep_id and srt.teritory_id=sdt.route_id
+LEFT    JOIN (select  sales.sales_rep_id,sales.ROUTE_ID,sum(sales.quantity) totalSales
+                from    appsm.daily_invoice_summary_cat sales
+                where   to_date(to_char(txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                and     sales.product_cat_id=103
+                and     sales.inv_type='I'
+                group   by sales.sales_rep_id,sales.ROUTE_ID
+            ) sales
+        ON srt.sales_rep_id=sales.sales_rep_id and srt.teritory_id=sales.ROUTE_ID
+LEFT    JOIN (select  sdt.sales_rep_id,sdt.ROUTE_ID,sum(sdt.quantity) salesAchTarget
+                from    appsm.pt_sr_daily_target sdt,appsm.pt_route_wise rw
+                where   to_date(to_char(rw.day_name,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                and     sdt.product_cat_id =103
+                 and sdt.route_id=rw.route_id
+                and to_date(to_char(rw.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')=to_date(to_char(sdt.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')
+                group   by sdt.sales_rep_id,sdt.ROUTE_ID
+            ) acht
+        ON srt.sales_rep_id=acht.sales_rep_id and srt.teritory_id=acht.ROUTE_ID
+        
+LEFT    JOIN (   select  sales.sales_rep_id,sales.route_id,count(to_char(rw.day_name,'dd-mm-yyyy')) achTimeSale,sum(sales.quantity) totalAchSales
+                from    appsm.daily_invoice_summary_cat partition(SEP_24 )sales
+                join    appsm.pt_route_wise rw  on sales.sales_rep_id=rw.sales_rep_id and to_date(to_char(rw.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')=to_date(to_char(sales.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy') and sales.route_id=rw.route_id
+                where   to_date(to_char(txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy') 
+                        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+                and     sales.product_cat_id=103
+                group   by sales.sales_rep_id,sales.route_id
+            ) achs
+        ON srt.sales_rep_id=achs.sales_rep_id and srt.teritory_id=achs.route_id
+        
+LEFT    JOIN (SELECT rw.sales_rep_id,
+                       rw.route_id,
+                       COUNT(rw.point) AS rwPoint,
+                       SUM(rw.point) AS rwsPoint
+                FROM   appsm.pt_route_wise rw
+                WHERE  (
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) = 'Friday' AND TO_CHAR(rw.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 2, 'DD-MON-YY'))
+                          OR
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) <> 'Friday' AND TO_CHAR(rw.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 1, 'DD-MON-YY'))
+                       )
+                GROUP  BY rw.sales_rep_id, rw.route_id
+                ) rwc1
+        ON srt.sales_rep_id=rwc1.sales_rep_id and srt.teritory_id=rwc1.route_id
+
+LEFT    JOIN (select  sdt.sales_rep_id,sdt.route_id,sum(sdt.quantity) salesTarget
+                from    appsm.pt_sr_daily_target sdt
+                where   (
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) = 'Friday' AND TO_CHAR(sdt.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 2, 'DD-MON-YY'))
+                          OR
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) <> 'Friday' AND TO_CHAR(sdt.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 1, 'DD-MON-YY'))
+                       )
+                and     sdt.product_cat_id =103
+                group   by sdt.sales_rep_id,sdt.route_id
+            ) sdt1
+        ON srt.sales_rep_id=sdt1.sales_rep_id and srt.teritory_id=sdt1.route_id
+
+LEFT    JOIN (select  sales.sales_rep_id,sales.ROUTE_ID,sum(sales.quantity) totalSales
+                from    appsm.daily_invoice_summary_cat sales
+                where   (
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) = 'Friday' AND TO_CHAR(txn_dt, 'DD-MON-YY') = TO_CHAR(SYSDATE - 2, 'DD-MON-YY'))
+                          OR
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) <> 'Friday' AND TO_CHAR(txn_dt, 'DD-MON-YY') = TO_CHAR(SYSDATE - 1, 'DD-MON-YY'))
+                       )
+                and     sales.product_cat_id=103
+                and     sales.inv_type='I'
+                group   by sales.sales_rep_id,sales.ROUTE_ID
+            ) sales1
+        ON srt.sales_rep_id=sales1.sales_rep_id and srt.teritory_id=sales1.ROUTE_ID
+        
+LEFT    JOIN (select  sdt.sales_rep_id,sdt.ROUTE_ID,sum(sdt.quantity) salesAchTarget
+                from    appsm.pt_sr_daily_target sdt,appsm.pt_route_wise rw
+                where   (
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) = 'Friday' AND TO_CHAR(rw.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 2, 'DD-MON-YY'))
+                          OR
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) <> 'Friday' AND TO_CHAR(rw.day_name, 'DD-MON-YY') = TO_CHAR(SYSDATE - 1, 'DD-MON-YY'))
+                       )
+                and     sdt.product_cat_id =103
+                 and sdt.route_id=rw.route_id
+                and to_date(to_char(rw.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')=to_date(to_char(sdt.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')
+                group   by sdt.sales_rep_id,sdt.ROUTE_ID
+            ) acht1
+        ON srt.sales_rep_id=acht1.sales_rep_id and srt.teritory_id=acht1.ROUTE_ID
+        
+        LEFT    JOIN (   select  sales.sales_rep_id,sales.route_id,sum(sales.quantity) totalAchSales
+                from    appsm.daily_invoice_summary_cat partition(SEP_24 )sales
+                join    appsm.pt_route_wise rw  on sales.sales_rep_id=rw.sales_rep_id and to_date(to_char(rw.day_name,'dd-mm-yyyy'),'dd-mm-yyyy')=to_date(to_char(sales.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy') and sales.route_id=rw.route_id
+                where   (
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) = 'Friday' AND TO_CHAR(txn_dt, 'DD-MON-YY') = TO_CHAR(SYSDATE - 2, 'DD-MON-YY'))
+                          OR
+                          (TRIM(TO_CHAR(SYSDATE - 1, 'Day')) <> 'Friday' AND TO_CHAR(txn_dt, 'DD-MON-YY') = TO_CHAR(SYSDATE - 1, 'DD-MON-YY'))
+                       )
+                and     sales.product_cat_id=103
+                group   by sales.sales_rep_id,sales.route_id
+            ) achs1
+        ON srt.sales_rep_id=achs1.sales_rep_id and srt.teritory_id=achs1.route_id
+group   by vta.wing_id ,vta.wing_name ,vta.division_id ,vta.division_name ,vta.teritory_id ,
+        vta.teritory_name ,vta.zone_id ,vta.zone_name ,sr.sales_rep_id ,sr.sales_rep_name,rph.rphPoint
+order   by vta.wing_id, vta.division_id, vta.teritory_id,vta.zone_id,sr.sales_rep_id

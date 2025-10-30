@@ -1,0 +1,30 @@
+--Route Wise Sales Buletin
+SELECT  vta.WING_NAME, 
+        vta.DIVISION_NAME, 
+        vta.TERITORY_NAME teritory_name,
+        vta.ZONE_NAME zone_name,
+        vta.ROUTE_NAME route_name, 
+        vta.ROUTE_ID,
+        v.cig_sale,
+        v.cig_memo,
+        v.bidi_sale,
+        v.bidi_memo,
+        v.match_sale,
+        v.match_memo,
+        v.memo,
+        vst.cig_target,
+        vst.bidi_target,
+        vst.match_target,
+        (case when vst.cig_target>0 then v.cig_sale/vst.cig_target else 0 end )cig_achivement,
+        (case when vst.bidi_target>0 then v.bidi_sale/vst.bidi_target else 0 end ) bidi_achivement,
+        (case when vst.match_target>0 then v.match_sale/vst.match_target else 0 end ) match_achivement
+from    appsm.v_sr_daily_sales_quantity v
+JOIN    appsm.v_sales_rep_route_wise_target vst ON v.dd=vst.dd 
+        and v.sales_rep_id=vst.sales_rep_id
+JOIN    APPSM.V_TERITORY_ALL vta ON vst.route_id = vta.ROUTE_ID
+where   v.dd= $P{pDate}
+AND     vta.TERITORY_ID IN ( select id from appsm.teritory 
+where   id = ANY($P!{pTeritoryId})or parent_id in
+        (select id from appsm.teritory where id = ANY($P!{pTeritoryId}) or parent_id in
+        (select id from appsm.teritory where id = ANY($P!{pTeritoryId}) or parent_id = ANY($P!{pTeritoryId}) )))
+order   by vta.TERITORY_ID, vta.ZONE_ID, vta.ROUTE_ID

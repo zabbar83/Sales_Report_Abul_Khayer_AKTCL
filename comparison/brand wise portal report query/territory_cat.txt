@@ -1,0 +1,187 @@
+ WITH first as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        NVL(cig,0) firstSalesCig,
+        NVL(bidi,0) firstSalesBidi,
+        NVL(match,0) firstSalesMatch,
+        NVL(lighter,0) firstSalesLighter,
+        NVL(memo,0) firstSalesMemo,
+        cig/10 firstAdsCig,
+        bidi/10 firstAdsBidi,
+        match/10 firstAdsMatch,
+        lighter/10 firstAdsLighter,
+        memo/10 firstAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        sum(case when pc.product_cat_id = 104 then ii.quantity else 0 end) lighter,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date('04-05-2024', 'dd-mm-yyyy')  AND to_date('14-05-2024', 'dd-mm-yyyy')
+AND     vta.teritory_id = 1135
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name
+)
+),
+second as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        NVL(cig,0) secondSalesCig,
+        NVL(bidi,0) secondSalesBidi,
+        NVL(match,0) secondSalesMatch,
+        NVL(lighter,0) secondSalesLighter,
+        NVL(memo,0) secondSalesMemo,
+        cig/7 secondAdsCig,
+        bidi/7 secondAdsBidi,
+        match/7 secondAdsMatch,
+        lighter/7 secondAdsLighter,
+        memo/7 secondAdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        sum(case when pc.product_cat_id = 104 then ii.quantity else 0 end) lighter,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   to_date(TO_CHAR(im.txn_dt, 'dd-mm-yyyy'), 'dd-mm-yyyy') 
+        BETWEEN to_date('14-05-2024', 'dd-mm-yyyy')  AND to_date('21-05-2024', 'dd-mm-yyyy')
+AND     vta.teritory_id = 1135
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name
+)
+),
+present_sales as
+(
+Select  teritory_id ,
+        teritory_name territoryName,
+        cig/3 AdsCig,
+        bidi/3 AdsBidi,
+        match/3 AdsMatch,
+        lighter/3 AdsLighter,
+        memo/3 AdsMemo
+From    (Select 
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        sum(case when pc.product_cat_id = 101 then ii.quantity else 0 end) cig,
+        sum(case when pc.product_cat_id = 102 then ii.quantity else 0 end) bidi,
+        sum(case when pc.product_cat_id = 103 then ii.quantity else 0 end) match,
+        sum(case when pc.product_cat_id = 104 then ii.quantity else 0 end) lighter,
+        count( distinct im.inv_no) memo
+From    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no = ii.inv_no    
+JOIN    consumer_teritory ct
+        ON im.consumer_id = ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id = vta.route_id
+JOIN    product p
+        ON p.product_id = ii.product_id
+JOIN    product_category pc
+        ON pc.product_cat_id = p.product_cat_id
+where   TO_CHAR(im.txn_dt, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+AND     vta.teritory_id = 1135
+AND     im.inv_type = 'I'
+and     ii.quantity > 0
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,
+        vta.teritory_name
+)
+),
+outlet as 
+(
+
+select  vta.teritory_id,
+        vta.teritory_name,
+        sum(fb.outlet_quantity) currentOutlet
+From    FBO fb
+        JOIN v_teritory_all vta
+        ON fb.route_id=vta.route_id
+        where TO_CHAR(fb.target_date, 'mm-yyyy') = to_char(sysdate,'mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+AND     vta.teritory_id = 1135
+group  by vta.teritory_id,vta.teritory_name
+
+)
+
+Select  firstSalesCig firstSalesCig,
+        firstSalesBidi firstSalesBidi,
+        firstSalesMatch firstSalesMatch,
+        firstSalesLighter firstSalesLi,
+        firstSalesMemo firstSalesMemo,
+        firstAdsCig firstSalesAdsCig,
+        firstAdsBidi firstSalesAdsBidi,
+        firstAdsMatch firstSalesAdsMatch,
+        firstAdsLighter firstSalesAdsLi,
+        firstAdsMemo firstSalesAdsMemo,
+        secondSalesCig secondSalesCig,
+        secondSalesBidi secondSalesBidi,
+        secondSalesMatch secondSalesMatch,
+        secondSalesLighter secondSalesLi,
+        secondSalesMemo secondSalesMemo,
+        secondAdsCig secondSalesAdsCig,
+        secondAdsBidi secondSalesAdsBidi,
+        secondAdsMatch secondSalesAdsMatch,
+        secondAdsLighter secondSalesAdsLi,
+        secondAdsMemo secondSalesAdsMemo,
+        NVL(AdsCig,0)adsCig,
+        NVL(AdsBidi,0)adsBidi,
+        NVL(AdsMatch,0)adsMatch,
+        NVL(AdsLighter,0)adsLighter,
+        NVL(AdsMemo,0)adsMemo,
+        NVL(currentOutlet,0)serviceOutlet,
+        secondSalesCig - firstSalesCig compareSalesCig,
+        secondSalesBidi - firstSalesBidi compareSalesBidi,
+        secondSalesMatch - firstSalesMatch compareSalesMatch,
+        secondSalesLighter - firstSalesLighter compareSalesLi,
+        secondSalesMemo - firstSalesMemo compareSalesMemo,
+        secondAdsCig - firstAdsCig compareSalesAdsCig,
+        secondAdsBidi - firstAdsBidi compareSalesAdsBidi,
+        secondAdsMatch - firstAdsMatch compareSalesAdsMatch,
+        secondAdsLighter - firstAdsLighter compareSalesAdsLi,
+        secondAdsMemo - firstAdsMemo compareSalesAdsMemo     
+From    first fst 
+cross   Join second snd
+cross   Join outlet ot
+left    Join present_sales ps
+        On ot.teritory_id = ps.teritory_id

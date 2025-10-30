@@ -1,0 +1,230 @@
+with sales_target as
+(select ar.consumer_id,
+        case 
+             when ast.product_id in (1,2,11,12,13,14) then 1
+             when ast.product_id in (3) then 3
+             when ast.product_id in (4,5) then 4
+             when ast.product_id in (16,17,18,19,20,21) then 16
+             when ast.product_id in (22,23) then 22
+             when ast.product_id in (7) then 7
+             when ast.product_id in (15) then 15
+             when ast.product_id in (8) then 8
+             when ast.product_id in (9) then 9
+             when ast.product_id in (10) then 10
+             when ast.product_id in (24) then 24
+             else ast.product_id
+        end PRODUCT_ID,
+        ast.quantity
+FROM    appsm.ASTHA_RETAILER ar
+JOIN    appsm.astha_retailer_quarters ars ON ar.id=ars.astha_retailer_id 
+and     ars.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=ars.quarter_id
+AND     sysdate BETWEEN ayq.START_DATE AND ayq.END_DATE
+JOIN    appsm.ASTHA_SALES_TARGET ast on ars.astha_retailer_id = ast.ASTHA_RETAILER_ID 
+and     ars.quarter_id = ast.astha_quarter_id
+AND     UPPER(trim(ast.month))=UPPER(trim(TO_CHAR(sysdate,'MONTH')))
+),
+memo_target as
+(select  ar.consumer_id,
+        case 
+             when asrmt.product_product_id in (1,2,11,12,13,14) then 1
+             when asrmt.product_product_id in (3) then 3
+             when asrmt.product_product_id in (4,5) then 4
+             when asrmt.product_product_id in (16,17,18,19,20,21) then 16
+             when asrmt.product_product_id in (22,23) then 22
+             when asrmt.product_product_id in (7) then 7
+             when asrmt.product_product_id in (15) then 15
+             when asrmt.product_product_id in (8) then 8
+             when asrmt.product_product_id in (9) then 9
+             when asrmt.product_product_id in (10) then 10
+             when asrmt.product_product_id in (24) then 24
+             else asrmt.product_product_id
+        end product_product_id,
+        asrmt.memo_target
+FROM    appsm.ASTHA_RETAILER ar
+JOIN    appsm.astha_retailer_quarters ars ON ar.id=ars.astha_retailer_id 
+and     ars.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=ars.quarter_id
+AND     sysdate BETWEEN ayq.START_DATE AND ayq.END_DATE
+JOIN    appsm.CONSUMER_TERITORY ct ON ar.CONSUMER_ID = ct.CONSUMER_ID
+JOIN    appsm.ASTHA_SALES_REP_MEMO_TARGET asrmt ON ct.TERITORY_ID = asrmt.ROUTE_ID
+and     asrmt.ASTHA_YEAR_QUARTER_ID=ars.quarter_id
+AND     asrmt.ASTHA_YEAR_QUARTER_ID=ayq.id
+AND     UPPER(trim(asrmt.month))=UPPER(trim(TO_CHAR(sysdate,'MONTH')))
+
+UNION all
+
+select  ar.consumer_id,
+        case 
+             when abmt.product_product_id in (1,2,11,12,13,14) then 1
+             when abmt.product_product_id in (3) then 3
+             when abmt.product_product_id in (4,5) then 4
+             when abmt.product_product_id in (16,17,18,19,20,21) then 16
+             when abmt.product_product_id in (22,23) then 22
+             when abmt.product_product_id in (7) then 7
+             when abmt.product_product_id in (15) then 15
+             when abmt.product_product_id in (8) then 8
+             when abmt.product_product_id in (9) then 9
+             when abmt.product_product_id in (10) then 10
+             when abmt.product_product_id in (24) then 24
+             else abmt.product_product_id
+        end product_product_id,
+        abmt.target_qty memo_target
+FROM    appsm.ASTHA_RETAILER ar
+JOIN    appsm.astha_retailer_quarters ars ON ar.id=ars.astha_retailer_id 
+and     ars.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=ars.quarter_id
+AND     sysdate BETWEEN ayq.START_DATE AND ayq.END_DATE
+JOIN    appsm.astha_bidi_memo_target abmt On abmt.ASTHA_RETAILER_ID=ars.astha_retailer_id
+and     abmt.ASTHA_YEAR_QUARTER_ID=ars.quarter_id
+AND     UPPER(trim(abmt.month))=UPPER(trim(TO_CHAR(sysdate,'MONTH')))
+),
+actual_sales as
+(
+select  CONSUMER_ID,
+        product_id,
+        SUM(sales_quantity) sales_quantity,
+        count(distinct inv_no) memo_quantity
+from(
+select  im.CONSUMER_ID,
+        case 
+             when ii.product_id in (1,2,11,12,13,14) then 1
+             when ii.product_id in (3) then 3
+             when ii.product_id in (4,5) then 4
+             when ii.product_id in (16,17,18,19,20,21) then 16
+             when ii.product_id in (22,23) then 22
+             when ii.product_id in (7) then 7
+             when ii.product_id in (15) then 15
+             when ii.product_id in (8) then 8
+             when ii.product_id in (9) then 9
+             when ii.product_id in (10) then 10
+             when ii.product_id in (24) then 24
+             else ii.product_id
+        end PRODUCT_ID,
+        ii.quantity sales_quantity,
+        im.inv_no
+From    appsm.ASTHA_RETAILER ar
+JOIN    appsm.astha_retailer_quarters ars ON ar.id=ars.astha_retailer_id 
+and     ars.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=ars.quarter_id
+AND     sysdate BETWEEN ayq.START_DATE AND ayq.END_DATE
+JOIN    appsm.CONSUMER_TERITORY ct ON ar.CONSUMER_ID = ct.CONSUMER_ID
+JOIN    appsm.astha_outlet_wise_invoice im on ct.consumer_id=im.consumer_id
+AND     UPPER(trim(to_char(im.txn_dt,'YYYYMM')))=UPPER(trim(TO_CHAR(sysdate,'YYYYMM')))
+AND     im.INV_TYPE='I'
+JOIN    appsm.astha_outlet_wise_inv_items ii on im.inv_no=ii.inv_no
+AND     ii.quantity>0
+)
+GROUP   by CONSUMER_ID,product_id
+),
+exDay as
+(SELECT
+        sales_rep_id,
+        route_id,
+        visit_frequency,
+        total_working_day,
+        till_date_working_day,
+        total_working_day - till_date_working_day remaining_working_day
+FROM
+(
+SELECT
+        wd.*,
+        tdwd.till_date_working_day - 1 till_date_working_day
+FROM
+        (
+        SELECT
+                srt.sales_rep_id,
+                srt.teritory_id route_id,
+                srt.visit_frequency,
+                COUNT(*) total_working_day
+        FROM    appsm.sales_rep_teritory srt
+        JOIN    appsm.sales_rep_route_visit_day srrvd
+                ON srt.teritory_id = srrvd.route_id
+                AND srt.sales_rep_id = srrvd.sales_rep_id
+                AND srt.visit_frequency IN(2,3)
+        JOIN
+                (
+                SELECT
+                        UPPER(TRIM(TO_CHAR(TRUNC(SYSDATE,'MONTH') + LEVEL - 1, 'DAY'))) AS day_name
+                FROM    DUAL
+                CONNECT BY LEVEL <= LAST_DAY(TRUNC(SYSDATE,'MONTH')) - TRUNC(SYSDATE,'MONTH')+1
+                ) dn
+                ON UPPER(TRIM(srrvd.visit_day)) = dn.day_name
+                AND dn.day_name != 'FRIDAY'
+        GROUP   BY srt.sales_rep_id,srt.teritory_id,srt.visit_frequency
+        ) wd
+JOIN
+        (
+        SELECT
+                srt.sales_rep_id,
+                srt.teritory_id route_id,
+                srt.visit_frequency,
+                COUNT(*) till_date_working_day
+        FROM    appsm.sales_rep_teritory srt
+        JOIN    appsm.sales_rep_route_visit_day srrvd
+                ON srt.teritory_id = srrvd.route_id
+                AND srt.sales_rep_id = srrvd.sales_rep_id
+                AND srt.visit_frequency IN(2,3)
+        JOIN
+                (
+                SELECT
+                        UPPER(TRIM(TO_CHAR(TO_DATE(SYSDATE,'DD-MON-YY') + LEVEL - 1, 'DAY'))) AS till_date_day_name
+                FROM    DUAL
+                CONNECT BY LEVEL <= TO_DATE(SYSDATE,'DD-MON-YY') - TRUNC(SYSDATE,'MONTH')+1
+                ) tddn
+                ON UPPER(TRIM(srrvd.visit_day)) = tddn.till_date_day_name
+                AND tddn.till_date_day_name != 'FRIDAY'
+        GROUP   BY srt.sales_rep_id,srt.teritory_id,srt.visit_frequency
+        ) tdwd
+        ON wd.sales_rep_id = tdwd.sales_rep_id
+        AND wd.route_id = tdwd.route_id
+UNION   ALL
+SELECT
+        srt.sales_rep_id,
+        srt.teritory_id route_id,
+        srt.visit_frequency,
+        (SELECT
+                COUNT(*)
+        FROM
+        (SELECT
+                TO_CHAR(TRUNC(SYSDATE,'MONTH') + LEVEL - 1, 'DAY') day_name
+        FROM    DUAL
+        CONNECT BY LEVEL <= LAST_DAY(TRUNC(SYSDATE,'MONTH')) - TRUNC(SYSDATE,'MONTH')+1
+        )
+        WHERE   TRIM(day_name) != 'FRIDAY') total_working_day,
+        (SELECT
+                COUNT(*)
+        FROM
+        (SELECT
+                TO_CHAR(TO_DATE(SYSDATE,'DD-MON-YY') + LEVEL - 1, 'DAY') day_name
+                FROM    DUAL
+                CONNECT BY LEVEL <= TO_DATE(SYSDATE,'DD-MON-YY') - TRUNC(SYSDATE,'MONTH')+1
+        )
+        WHERE   UPPER(TRIM(day_name)) != 'FRIDAY') till_date_working_day
+FROM    appsm.sales_rep_teritory srt
+WHERE   srt.visit_frequency = 6
+)
+)
+
+select
+        st.consumer_id CONSUMER_ID,
+        ct.teritory_id ROUTE_ID,
+        st.product_id PRODUCT_ID,
+        st.quantity PRODUCT_SALES_TARGET,
+        mt.memo_target PRODUCT_MEMO_TARGET, 
+        NVL(sales_quantity,0) PRODUCT_SALES_QUANTITY,
+        NVL(memo_quantity,0) PRODUCT_MEMO_COUNT,
+        'A' RETAILER_TYPE,
+        Round(case when ed.till_date_working_day > 0 then st.quantity/ed.till_date_working_day else 0 end) ADS,
+        Round(case when ed.remaining_working_day > 0 then NVL(st.quantity - sales_quantity,0)/ed.remaining_working_day else 0 end) TADS,
+        to_char(sysdate,'yyyymm') TARGET_MONTH,
+        sysdate LAST_UPDATE_TIME,
+        597 LAST_UPDATED_BY,
+        Round(case when ed.remaining_working_day > 0 then NVL(mt.memo_target - memo_quantity,0)/ed.remaining_working_day else 0 end) TADM
+From    sales_target st
+JOIN    memo_target mt ON st.consumer_id=mt.consumer_id
+and     mt.product_product_id=st.product_id
+LEFT    JOIN actual_sales acs on st.consumer_id=acs.consumer_id
+and     st.product_id=acs.product_id
+JOIN    appsm.consumer_teritory ct on st.consumer_id=ct.consumer_id
+JOIN    exDay ed ON ed.route_id = ct.teritory_id

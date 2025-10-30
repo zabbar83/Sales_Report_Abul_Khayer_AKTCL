@@ -1,0 +1,311 @@
+
+select
+        wing_id wingID,
+        wing_name wingName,
+        division_id divisionId,
+        division_name divisionName,
+        teritory_id teritoryId,
+        teritory_name teritoryName,
+        attendance_point attendancePoint,
+        emp_id empId,
+        office_id officeId,
+        emp_name empName,
+        designation designation,
+        TO_CHAR(doj, 'MM/DD/YYYY') AS dateOfJoin,
+        status status,
+        count(case when ATTENDANCE_STATUS = 1 then 'Early' else null end) presentCount,
+        count(case when ATTENDANCE_STATUS = 0 then 'Late Present' else null end) latePresentCount,
+        total_working_days - count(ATTENDANCE_STATUS) absentCount,
+        
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 0  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_01)) END, 'Absent') AS d01,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 1  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_02)) END, 'Absent') AS d02,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 2  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_03)) END, 'Absent') AS d03,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 3  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_04)) END, 'Absent') AS d04,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 4  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_05)) END, 'Absent') AS d05,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 5  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_06)) END, 'Absent') AS d06,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 6  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_07)) END, 'Absent') AS d07,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 7  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_08)) END, 'Absent') AS d08,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 8  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_09)) END, 'Absent') AS d09,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 9  > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_10)) END, 'Absent') AS d10,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 10 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_11)) END, 'Absent') AS d11,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 11 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_12)) END, 'Absent') AS d12,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 12 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_13)) END, 'Absent') AS d13,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 13 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_14)) END, 'Absent') AS d14,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 14 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_15)) END, 'Absent') AS d15,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 15 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_16)) END, 'Absent') AS d16,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 16 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_17)) END, 'Absent') AS d17,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 17 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_18)) END, 'Absent') AS d18,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 18 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_19)) END, 'Absent') AS d19,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 19 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_20)) END, 'Absent') AS d20,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 20 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_21)) END, 'Absent') AS d21,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 21 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_22)) END, 'Absent') AS d22,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 22 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_23)) END, 'Absent') AS d23,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 23 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_24)) END, 'Absent') AS d24,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 24 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_25)) END, 'Absent') AS d25,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 25 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_26)) END, 'Absent') AS d26,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 26 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_27)) END, 'Absent') AS d27,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 27 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_28)) END, 'Absent') AS d28,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 28 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_29)) END, 'Absent') AS d29,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 29 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_30)) END, 'Absent') AS d30,
+NVL(CASE WHEN TO_DATE(:fromDate, 'DD-MON-YYYY') + 30 > TO_DATE(SYSDATE, 'DD-MON-YYYY') THEN ' ' ELSE TO_CHAR(MIN(d_31)) END, 'Absent') AS d31
+
+from
+(
+select 
+    vta.wing_id,
+    vta.wing_name,
+    vta.division_id,
+    vta.division_name,
+    vta.teritory_id,
+    vta.teritory_name,
+    ap.point_name attendance_point,
+    ei.emp_id,
+    ei.emp_office_id office_id,
+    ei.emp_name,
+    d.short_name designation,
+    ei.doj,
+    ei.status,
+    --ea.attendance_date_time,
+    ea.ATTENDANCE_STATUS,
+    wd.total_working_days,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 0, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '01' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '01' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_01,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 1, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '02' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '02' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_02,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 2, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '03' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '03' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_03,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 3, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '04' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '04' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_04,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 4, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '05' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '05' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_05,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 5, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '06' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '06' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_06,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 6, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '07' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '07' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_07,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 7, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '08' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '08' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_08,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 8, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '09' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '09' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_09,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 9, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '10' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '10' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_10,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 10, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '11' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '11' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_11,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 11, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '12' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '12' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_12,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 12, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '13' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '13' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_13,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 13, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '14' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '14' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_14,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 14, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '15' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '15' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_15,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 15, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '16' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '16' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_16,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 16, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '17' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '17' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_17,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 17, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '18' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '18' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_18,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 18, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '19' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '19' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_19,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 19, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '20' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '20' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_20,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 20, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '21' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '21' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_21,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 21, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '22' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '22' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_22,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 22, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '23' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '23' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_23,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 23, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '24' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '24' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_24,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 24, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '25' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '25' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_25,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 25, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '26' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '26' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_26,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 26, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '27' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '27' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_27,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 27, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '28' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '28' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_28,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 28, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '29' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '29' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_29,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 29, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '30' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '30' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_30,
+
+CASE
+    WHEN TO_CHAR(TO_DATE(:fromDate, 'DD-MON-YYYY') + 30, 'DY') = 'FRI'
+        THEN CASE WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '31' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE 'Off Day' END
+    WHEN TO_CHAR(ea.attendance_date_time, 'DD') = '31' THEN TO_CHAR(ea.attendance_date_time,'HH24:MI:SS AM') ELSE NULL
+END AS d_31
+
+from (
+        select
+            distinct
+            wing_id,
+            wing_name,
+            division_id,
+            division_name,
+            teritory_id,
+            teritory_name
+        from appsm.v_teritory_all
+    ) vta
+join appsm.attendance_point ap
+    ON vta.teritory_id = ap.territory_id
+    AND  vta.wing_id like :wingId || '%'
+    AND  vta.division_id like :divisionId || '%'
+    AND  vta.teritory_id like :teritoryId || '%'
+join appsm.employee_attendance_point eap
+    on ap.id = eap.attendance_point_id
+    and sysdate between eap.ed and eap.td
+join appsm.emp_info ei
+    on eap.employee_id = ei.emp_id
+left join appsm.emp_designation ed
+    on ei.emp_id = ed.emp_id
+left join appsm.designation d
+    on ed.designation_id = d.id
+left join (
+    select *
+    from (
+        select
+            ea.*,
+            row_number() over (partition by attendance_date, employee_id order by attendance_date, employee_id, attendance_date_time asc) rnk
+        from appsm.employee_attendance ea
+        where ea.attendance_date_time between :fromDate || ' 12.00.00.000000000 AM' and :tillDate || ' 11.59.59.999999999 PM'
+        order by attendance_date, employee_id, attendance_date_time
+    )
+    where rnk = 1
+) ea
+on ei.emp_id = ea.employee_id
+and ap.id = ea.attendance_point_id
+CROSS JOIN (
+    SELECT 
+        COUNT(*) AS total_working_days
+    FROM (
+        SELECT 
+            TO_DATE(:fromDate, 'DD-MON-YYYY') + LEVEL - 1 AS attendance_date
+        FROM dual
+        CONNECT BY LEVEL <= TO_DATE(:tillDate, 'DD-MON-YYYY') - TO_DATE(:fromDate, 'DD-MON-YYYY') + 1
+    )
+    WHERE TO_CHAR(attendance_date, 'DY') != 'FRI'
+) wd
+)
+GROUP   BY wing_id, wing_name, division_id, division_name, teritory_id, teritory_name, attendance_point,
+        emp_id, office_id, emp_name, designation, doj, status, total_working_days
+ORDER   BY wing_id, division_id, teritory_id, emp_id

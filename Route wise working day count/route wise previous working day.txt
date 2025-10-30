@@ -1,0 +1,56 @@
+SELECT
+        srt.*
+FROM
+        (
+        SELECT
+                srt.teritory_id route_id,
+                CASE
+                    WHEN TRIM(TO_CHAR((SYSDATE-1),'Day')) = 'Friday' THEN SYSDATE-2
+                    ELSE SYSDATE-1
+                END past_date,
+                CASE
+                    WHEN TRIM(TO_CHAR(SYSDATE-1,'Day')) = 'Friday' THEN TRIM(TO_CHAR(SYSDATE-2,'Day'))
+                    ELSE TRIM(TO_CHAR(SYSDATE-1,'Day'))
+                END day_name
+        FROM    sales_rep_teritory srt
+        WHERE   srt.visit_frequency = 6
+        UNION   ALL
+        SELECT
+                route_id,
+                past_date,
+                day_name
+        FROM
+                (
+                SELECT
+                        srt.teritory_id route_id,
+                        INITCAP(TRIM(srrvd.visit_day)) visit_day,
+                        dn.past_date,
+                        dn.day_name,
+                        RANK() OVER (PARTITION BY srt.teritory_id ORDER BY dn.past_date DESC) AS rank
+                FROM    sales_rep_teritory srt
+                JOIN    sales_rep_route_visit_day srrvd
+                        ON srt.sales_rep_id = srrvd.sales_rep_id
+                        AND srt.teritory_id = srrvd.route_id
+                        AND srt.visit_frequency != 6
+                JOIN    (
+                        SELECT
+                                *
+                        FROM
+                                (
+                                SELECT
+                                        (SYSDATE-1) - LEVEL + 1 AS past_date,
+                                        TRIM(TO_CHAR((SYSDATE-1) - LEVEL + 1, 'Day')) AS day_name
+                                FROM    dual
+                                CONNECT BY LEVEL <= 7
+                                )
+                        WHERE   day_name != 'Friday'
+                        ) dn
+                        ON srrvd.visit_day = dn.day_name
+                )
+        WHERE   rank = 1
+        ) srt
+JOIN    v_teritory_all vta
+        ON srt.route_id = vta.route_id
+--        AND vta. route_id = :routeId
+ORDER   BY srt.route_id
+;

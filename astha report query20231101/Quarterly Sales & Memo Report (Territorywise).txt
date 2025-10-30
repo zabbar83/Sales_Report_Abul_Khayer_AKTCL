@@ -1,0 +1,245 @@
+ 
+with quarter_month as
+         (select rank() over (order by MONTHS) sl, trim(upper(MONTHS_NAME)) month_names, MONTHS
+          from (SELECT TO_CHAR(ADD_MONTHS(TO_DATE('202310', 'YYYYMM'), LEVEL - 1), 'YYYYMM') MONTHS,
+                       TO_CHAR(ADD_MONTHS(TO_DATE('202310', 'YYYYMM'), LEVEL - 1), 'Month')  MONTHS_NAME
+
+                FROM DUAL
+                CONNECT BY LEVEL <= MONTHS_BETWEEN(TO_DATE('202312', 'YYYYMM'), TO_DATE('202310', 'YYYYMM')) + 1)
+          order by MONTHS), sales_target as (
+   select  vta.teritory_id,
+                MONTH,
+                sum(case when ast.PRODUCT_ID IN(1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23) then QUANTITY else 0 end) qty,
+                sum(case when ast.PRODUCT_ID IN(7,8,15) then QUANTITY else 0 end) bidiQty
+                from astha_retailer ar
+                JOIN astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                join ASTHA_SALES_TARGET ast ON arq.astha_retailer_id=ast.astha_retailer_id and arq.quarter_id=ast.astha_quarter_id
+                JOIN consumer c ON c.id=ar.consumer_id
+                JOIN consumer_teritory ct ON c.id=ct.consumer_id
+                JOIN v_teritory_all vta ON vta.route_id=ct.teritory_id
+                JOIN    astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+                and     atq.teritory_id=vta.teritory_id
+                where ASTHA_QUARTER_ID = 9
+                and ast.PRODUCT_ID IN(1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23,7,8,15)
+                AND    ar.is_active=1
+                group by vta.teritory_id,MONTH
+    ), memo_target as
+(
+    select  teritory_id,
+        memoMonth,
+        sum(memoQty) memoQty,
+        max(monthWorkingDay)monthWorkingDay
+From    (select
+                        vta.teritory_id,
+                        trim(upper(MONTH)) memoMonth,
+                        c.id consumer_id,
+                        max(asrmt.memo_target) memoQty,
+                        max(asrmt.working_day) monthWorkingDay
+                from    astha_retailer ar
+                JOIN    astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+                JOIN    consumer c ON c.id=ar.consumer_id
+                JOIN    consumer_teritory ct ON ct.consumer_id=c.id
+                LEFT    JOIN astha_sales_rep_memo_target asrmt On asrmt.route_id=ct.teritory_id and asrmt.ASTHA_YEAR_QUARTER_ID=arq.quarter_id
+                JOIN    v_teritory_all vta ON ct.teritory_id=vta.route_id
+                JOIN    astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+                and     atq.teritory_id=vta.teritory_id
+                where arq.quarter_id = 9
+                and asrmt.PRODUCT_PRODUCT_ID IN(1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23)
+                AND    ar.is_active=1
+                group by vta.teritory_id, MONTH,c.id
+                )
+Group   by teritory_id,memoMonth
+ ), 
+bidi_memo_target as
+                (select  abmt.teritory_id,
+                        trim(upper(abmt.MONTH)) memoMonth,
+                        sum(abmt.TARGET_QTY) bidiMemoQty
+                from    astha_retailer ar 
+                JOIN    astha_bidi_memo_target abmt ON ar.id=abmt.ASTHA_RETAILER_ID and ar.is_active = 1
+                where   abmt.ASTHA_YEAR_QUARTER_ID = 9
+                and     abmt.PRODUCT_PRODUCT_ID IN(7,8,15)
+                GROUP   by abmt.teritory_id,trim(upper(abmt.MONTH))
+                ),
+actual_sales as
+(
+select  quarter_id,
+        teritory_id,
+        salesMonth,
+        sum(actualSales) actualSales,
+        sum(actualBidiSales) actualBidiSales,
+        sum(actualMemo) actualMemo,
+        sum(actualBidiMemo) actualBidiMemo
+from    (select
+        ayq.id quarter_id,
+        vta.teritory_id,
+        amis.consumer_id,
+        trim(to_char(to_date(amis.target_month,'yyyy.mm'),'MONTH')) salesMonth,
+        nvl(sum(case when amis.product_id IN (1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23) then amis.quantity else 0 end),0) actualSales,
+        nvl(sum(case when amis.product_id IN (7,8,15) then amis.quantity else 0 end),0) actualBidiSales,
+        nvl(max(case when amis.product_id IN (1,2,11,12,13,14,4,5,16,17,18,19,20,21,22,23) then amis.total_memo_count else 0 end),0) actualMemo,
+        nvl(max(case when amis.product_id IN (7,8,15) then amis.total_memo_count else 0 end),0) actualBidiMemo
+From    appsm.astha_retailer ar
+JOIN    appsm.astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+JOIN    appsm.astha_year_quarter ayq ON ayq.id=arq.quarter_id
+and     arq.quarter_id=9
+JOIN    appsm.astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+left    join appsm.astha_monthly_invoice_summery amis ON amis.consumer_id=ar.consumer_id and arq.quarter_id=amis.quarter_id
+JOIN    appsm.consumer_teritory ct ON ct.consumer_id=amis.consumer_id
+JOIN    appsm.v_teritory_all vta ON vta.route_id=ct.teritory_id
+and     atq.teritory_id=vta.teritory_id
+where   ar.is_active=1
+Group   by ayq.id,vta.teritory_id,amis.consumer_id,trim(to_char(to_date(amis.target_month,'yyyy.mm'),'MONTH'))
+)group by quarter_id,teritory_id,salesMonth
+),  
+DayToMonth as
+(select  vta.teritory_id,
+        single.monthName monthName,
+        max(single.exDayCount) exDayCount
+From    v_teritory_all vta
+JOIN
+(select  ct.teritory_id route_id,ct.consumer_id,
+        trim(to_char(fb.target_date,'MONTH')) monthName,
+        count(to_char(fb.target_date,'MONTH')) exDayCount
+from    astha_year_quarter ayq
+JOIN    fbo fb ON fb.target_date between ayq.start_date and ayq.end_date
+AND     ayq.id=4
+and     fb.outlet_quantity > 0
+JOIN    consumer_teritory ct ON ct.teritory_id=fb.route_id
+where   trim(to_char(fb.target_date,'DAY')) !='FRIDAY'
+Group   by ct.teritory_id,ct.consumer_id,trim(to_char(fb.target_date,'MONTH'))
+) single
+ON      vta.route_id=single.route_id
+GROUP   by vta.teritory_id,single.monthName)
+select
+            vta.wing_id wingId,
+            vta.wing_name wingName,
+            vta.division_id divisionId,
+            vta.division_name divisionName,
+            vta.teritory_id teritoryId,
+            vta.teritory_name teritoryname,
+            max(case when qm.sl = 1 then st.qty else 0 end) +
+            max(case when qm.sl = 2 then st.qty else 0 end) +
+            max(case when qm.sl = 3 then st.qty else 0 end) salesTargetAll,
+            
+            max(case when qm.sl = 1 then st.bidiQty else 0 end) +
+            max(case when qm.sl = 2 then st.bidiQty else 0 end) +
+            max(case when qm.sl = 3 then st.bidiQty else 0 end) bidiSalesTargetAll,
+           
+            max(case when qm.sl = 1 then mt.memoQty else 0 end) +
+           max(case when qm.sl = 2 then mt.memoQty else 0 end)  +
+           max(case when qm.sl = 3 then mt.memoQty else 0 end) memoTargetAll,
+           
+           max(case when qm.sl = 1 then bmt.bidiMemoQty else 0 end) +
+           max(case when qm.sl = 2 then bmt.bidiMemoQty else 0 end)  +
+           max(case when qm.sl = 3 then bmt.bidiMemoQty else 0 end) bidiMemoTargetAll,
+
+            max(case when qm.sl = 1 then acs.actualSales else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualSales else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualSales else 0 end) salesActualAll,
+           
+           max(case when qm.sl = 1 then acs.actualBidiSales else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualBidiSales else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualBidiSales else 0 end) bidiSalesActualAll,
+
+            max(case when qm.sl = 1 then acs.actualMemo else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualMemo else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualMemo else 0 end) memoActualAll,
+           
+           max(case when qm.sl = 1 then acs.actualBidiMemo else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualBidiMemo else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualBidiMemo else 0 end) bidiMemoActualAll,
+           
+            (max(case when qm.sl = 1 then acs.actualSales else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualSales else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualSales else 0 end))
+           - (max(case when qm.sl = 1 then st.qty else 0 end) +
+            max(case when qm.sl = 2 then st.qty else 0 end) +
+            max(case when qm.sl = 3 then st.qty else 0 end)) differentSales,
+            
+            (max(case when qm.sl = 1 then acs.actualBidiSales else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualBidiSales else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualBidiSales else 0 end))
+            -
+            (max(case when qm.sl = 1 then st.bidiQty else 0 end) +
+            max(case when qm.sl = 2 then st.bidiQty else 0 end) +
+            max(case when qm.sl = 3 then st.bidiQty else 0 end)) differentBidiSales,
+
+            (max(case when qm.sl = 1 then acs.actualMemo else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualMemo else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualMemo else 0 end))
+           - (max(case when qm.sl = 1 then mt.memoQty else 0 end) +
+           max(case when qm.sl = 2 then mt.memoQty else 0 end)  +
+           max(case when qm.sl = 3 then mt.memoQty else 0 end)) differentMemo,
+           
+           (max(case when qm.sl = 1 then acs.actualBidiMemo else 0 end)  +
+           max(case when qm.sl = 2 then acs.actualBidiMemo else 0 end)  +
+           max(case when qm.sl = 3 then acs.actualBidiMemo else 0 end))
+           -
+           (max(case when qm.sl = 1 then bmt.bidiMemoQty else 0 end) +
+           max(case when qm.sl = 2 then bmt.bidiMemoQty else 0 end)  +
+           max(case when qm.sl = 3 then bmt.bidiMemoQty else 0 end)) differentBidiMemo,
+
+           max(case when qm.sl = 1 then st.qty else 0 end)  salesTarget1,
+           max(case when qm.sl = 2 then st.qty else 0 end)  salesTarget2,
+           max(case when qm.sl = 3 then st.qty else 0 end)  salesTarget3,
+           
+           max(case when qm.sl = 1 then st.bidiQty else 0 end) bidiSalesTarget1,
+            max(case when qm.sl = 2 then st.bidiQty else 0 end) bidiSalesTarget2,
+            max(case when qm.sl = 3 then st.bidiQty else 0 end) bidiSalesTarget3,
+           
+           max(case when qm.sl = 1 then mt.memoQty else 0 end)  memoTarget1,
+           max(case when qm.sl = 2 then mt.memoQty else 0 end)  memoTarget2,
+           max(case when qm.sl = 3 then mt.memoQty else 0 end)  memoTarget3,
+           
+           max(case when qm.sl = 1 then bmt.bidiMemoQty else 0 end) bidiMemoTarget1,
+           max(case when qm.sl = 2 then bmt.bidiMemoQty else 0 end) bidiMemoTarget2,
+           max(case when qm.sl = 3 then bmt.bidiMemoQty else 0 end) bidiMemoTarget3,
+           
+           max(case when qm.sl = 1 then acs.actualSales else 0 end)  actualSales1,
+           max(case when qm.sl = 2 then acs.actualSales else 0 end)  actualSales2,
+           max(case when qm.sl = 3 then acs.actualSales else 0 end)  actualSales3,
+           
+           max(case when qm.sl = 1 then acs.actualBidiSales else 0 end) actualBidiSales1,
+           max(case when qm.sl = 2 then acs.actualBidiSales else 0 end) actualBidiSales2,
+           max(case when qm.sl = 3 then acs.actualBidiSales else 0 end) actualBidiSales3,
+           
+           max(case when qm.sl = 1 then acs.actualMemo else 0 end)  actualMemo1,
+           max(case when qm.sl = 2 then acs.actualMemo else 0 end)  actualMemo2,
+           max(case when qm.sl = 3 then acs.actualMemo else 0 end)  actualMemo3,
+           
+           max(case when qm.sl = 1 then acs.actualBidiMemo else 0 end) actualBidiMemo1,
+           max(case when qm.sl = 2 then acs.actualBidiMemo else 0 end) actualBidiMemo2,
+           max(case when qm.sl = 3 then acs.actualBidiMemo else 0 end) actualBidiMemo3,
+           
+           max(case when qm.sl = 1 then mt.monthWorkingDay else 0 end)  monthlyWorkingDay1,
+           max(case when qm.sl = 2 then mt.monthWorkingDay else 0 end)  monthlyWorkingDay2,
+           max(case when qm.sl = 3 then mt.monthWorkingDay else 0 end)  monthlyWorkingDay3,
+           max(case when qm.sl = 1 then dtm.exDayCount else 0 end)  exDayCount1,
+           max(case when qm.sl = 2 then dtm.exDayCount else 0 end)  exDayCount2,
+           max(case when qm.sl = 3 then dtm.exDayCount else 0 end)  exDayCount3,
+           Round(case when max(case when qm.sl = 1 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 1 then acs.actualSales else 0 end ) * max(case when qm.sl = 1 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 1 then dtm.exDayCount else 0 end) else 0 end) salesProjection1,
+           Round(case when max(case when qm.sl = 2 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 2 then acs.actualSales else 0 end ) * max(case when qm.sl = 2 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 2 then dtm.exDayCount else 0 end) else 0 end) salesProjection2,
+           Round(case when max(case when qm.sl = 3 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 3 then acs.actualSales else 0 end ) * max(case when qm.sl = 3 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 3 then dtm.exDayCount else 0 end) else 0 end) salesProjection3,
+           Round(case when max(case when qm.sl = 1 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 1 then acs.actualMemo else 0 end ) * max(case when qm.sl = 1 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 1 then dtm.exDayCount else 0 end) else 0 end) memoProjection1,
+           Round(case when max(case when qm.sl = 2 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 2 then acs.actualMemo else 0 end ) * max(case when qm.sl = 2 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 2 then dtm.exDayCount else 0 end) else 0 end) memoProjection2,
+           Round(case when max(case when qm.sl = 3 then dtm.exDayCount else 0 end) > 0 then (max(case when qm.sl = 3 then acs.actualMemo else 0 end ) * max(case when qm.sl = 3 then mt.monthWorkingDay else 0 end))/max(case when qm.sl = 3 then dtm.exDayCount else 0 end) else 0 end) memoProjection3  from ASTHA_RETAILER ar
+JOIN    astha_retailer_quarters arq ON ar.id=arq.astha_retailer_id and arq.ACTIVE_STATUS = 1
+JOIN    astha_territory_quarter atq ON arq.quarter_id=atq.astha_year_quarter_id
+and     atq.ASTHA_YEAR_QUARTER_ID=9
+JOIN    consumer c On c.id=ar.consumer_id
+Left    JOIN    consumer_teritory ct ON c.id=ct.consumer_id
+JOIN    v_teritory_all vta ON ct.teritory_id=vta.route_id
+and     atq.teritory_id=vta.teritory_id
+left    join sales_target st on (vta.teritory_id = st.teritory_id)
+left    join quarter_month qm on(qm.month_names = st.MONTH)
+left    join memo_target mt ON(qm.month_names = mt.memoMonth)
+and     vta.teritory_id=mt.teritory_id
+left    join actual_sales acs ON (qm.month_names = acs.salesMonth)
+and     vta.teritory_id=acs.teritory_id
+left    join bidi_memo_target bmt ON (qm.month_names = bmt.memoMonth)
+and     vta.teritory_id=bmt.teritory_id
+Left    join DayToMonth dtm ON (qm.month_names = dtm.monthName)
+and     vta.teritory_id=dtm.teritory_id
+where   ar.is_active=1  and vta.teritory_id = 1005 
+group   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id ,vta.teritory_name
+order   by vta.wing_id,vta.division_id,vta.teritory_id

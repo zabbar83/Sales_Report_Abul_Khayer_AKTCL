@@ -1,0 +1,8 @@
+ CREATE OR REPLACE EDITIONABLE VIEW V_SALES_REP_ROUTE_WISE_TAR_V2 (SALES_REP_ID, ROUTE_ID, DD, CIG_TARGET, BIDI_TARGET, MATCH_TARGET, LIGHTER_TARGET) AS select t.sales_rep_id,t.route_id,to_char(t.day_name,'dd-mm-yyyy') dd,
+ sum(case when p.product_cat_id=101 then t.quantity else 0 end ) cig_target,
+ sum(case when p.product_cat_id=102 then t.quantity else 0 end ) bidi_target,
+ sum(case when p.product_cat_id=103 then t.quantity else 0 end ) match_target,
+ sum(case when p.product_cat_id=104 then t.quantity else 0 end ) lighter_target
+ from    product p , sales_rep_daily_target t 
+ where p.product_id=t.product_id
+ group by  t.sales_rep_id,t.route_id,to_char(t.day_name,'dd-mm-yyyy');

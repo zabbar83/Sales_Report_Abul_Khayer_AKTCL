@@ -1,0 +1,34 @@
+with target as (
+Select  st.sales_rep_id, sum(st.quantity) monthly_Target
+From    appsm.sales_rep_monthly_target st
+JOIN    appsm.product p on st.product_id = p.product_id
+where   MONTH_NAME = trunc(sysdate,'MM')
+and     p.product_cat_id = 103
+and     st.sales_rep_id = :srId
+group   by st.sales_rep_id
+),
+tillSales as (
+select  im.sales_rep_id, sum(ii.quantity) tillSales
+from    appsm.invoice_main im
+JOIN    appsm.invoice_items ii ON im.inv_no=ii.inv_no
+and     im.sales_rep_id = :srId
+and     im.txn_dt between trunc(sysdate,'MM') || ' 12.00.00.000000000 AM' AND to_date(sysdate, 'DD-MON-YY') || ' 11.59.59.999999999 PM'
+and     im.inv_type='I'
+JOIN    appsm.product p ON ii.product_id=p.product_id
+and     p.product_cat_id = 103
+Group   by im.sales_rep_id
+),
+workDay as (
+SELECT  count(work_day) work_day
+FROM
+        (SELECT  trunc(sysdate, 'MM') + LEVEL - 1 AS work_day,
+        trim(to_char(trunc(sysdate, 'MM') + LEVEL - 1,'DAY')) day_name
+        FROM    dual
+        CONNECT BY LEVEL <= last_day(sysdate) - trunc(sysdate, 'MM') + 1
+        )
+Where   day_name !='FRIDAY'
+)
+select  t.sales_rep_id srId,(NVL(monthly_Target,0) - NVL(tillSales,0)) / work_day as dailyTarget
+from    target t
+LEFT    JOIN tillSales ts ON t.sales_rep_id=ts.sales_rep_id
+cross   JOIN workDay

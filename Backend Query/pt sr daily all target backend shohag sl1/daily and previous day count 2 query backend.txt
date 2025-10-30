@@ -1,0 +1,121 @@
+-- working day result will be 1 . if date 1 
+select v.route_id,t.total_working_day
+            From appsm.v_teritory_all v
+                     JOIN
+                 (SELECT srt.teritory_id route_id,
+                         count(*)        total_working_day
+                  FROM appsm.sales_rep_teritory srt
+                           JOIN appsm.sales_rep_route_visit_day srrvd
+                                ON srt.teritory_id = srrvd.route_id
+                                    AND srt.sales_rep_id = srrvd.sales_rep_id
+                                    AND srt.visit_frequency IN (2, 3)
+                           JOIN
+                       (SELECT
+                                    date_list,
+                                    TRIM(TO_CHAR(date_list,'DAY')) day_name
+                            FROM
+                            (
+                            SELECT
+                                    start_date + LEVEL - 1 AS date_list
+                            FROM
+                                    (
+                                    SELECT
+                                            TRUNC(SYSDATE-1, 'MONTH') start_date,
+                                            LAST_DAY(SYSDATE-1) end_date
+                                    FROM    dual
+                                    ) date_range
+                            CONNECT BY LEVEL <= end_date - start_date + 1
+                            )
+                            WHERE   date_list >= TRUNC(SYSDATE - 1)) dn
+                       ON UPPER(TRIM(srrvd.visit_day)) = trim(dn.day_name)
+                           AND trim(dn.day_name) != 'FRIDAY'
+                  GROUP BY srt.sales_rep_id, srt.teritory_id, srt.visit_frequency
+            
+                  UNION ALL
+            
+                  SELECT srt.teritory_id                    route_id,
+                         (SELECT COUNT(*)
+                          FROM (SELECT
+                                    date_list,
+                                    TRIM(TO_CHAR(date_list,'DAY')) day_name
+                            FROM
+                            (
+                            SELECT
+                                    start_date + LEVEL - 1 AS date_list
+                            FROM
+                                    (
+                                    SELECT
+                                            TRUNC(SYSDATE-1, 'MONTH') start_date,
+                                            LAST_DAY(SYSDATE-1) end_date
+                                    FROM    dual
+                                    ) date_range
+                            CONNECT BY LEVEL <= end_date - start_date + 1
+                            )
+                            WHERE   date_list >= TRUNC(SYSDATE - 1))
+                          WHERE TRIM(day_name) != 'FRIDAY') total_working_day
+                  FROM appsm.sales_rep_teritory srt
+                  WHERE srt.visit_frequency = 6) t
+                 ON t.route_id = v.route_id
+            --where v.route_id = :routeId
+            ;
+
+
+-- working day result will be 0 . if date 1 
+select v.route_id,t.total_working_day
+            From appsm.v_teritory_all v
+                     JOIN
+                 (SELECT srt.teritory_id route_id,
+                         count(*)        total_working_day
+                  FROM appsm.sales_rep_teritory srt
+                           JOIN appsm.sales_rep_route_visit_day srrvd
+                                ON srt.teritory_id = srrvd.route_id
+                                    AND srt.sales_rep_id = srrvd.sales_rep_id
+                                    AND srt.visit_frequency IN (2, 3)
+                           JOIN
+                       (SELECT
+                                    date_list,
+                                    TRIM(TO_CHAR(date_list,'DAY')) day_name
+                            FROM
+                            (
+                            SELECT
+                                    start_date + LEVEL - 1 AS date_list
+                            FROM
+                                    (
+                                    SELECT
+                                            TRUNC(SYSDATE-1, 'MONTH') start_date,
+                                            LAST_DAY(SYSDATE-1) end_date
+                                    FROM    dual
+                                    ) date_range
+                            CONNECT BY LEVEL <= end_date - start_date + 1
+                            )
+                            WHERE   date_list >= TRUNC(SYSDATE)) dn
+                       ON UPPER(TRIM(srrvd.visit_day)) = trim(dn.day_name)
+                           AND trim(dn.day_name) != 'FRIDAY'
+                  GROUP BY srt.sales_rep_id, srt.teritory_id, srt.visit_frequency
+            
+                  UNION ALL
+            
+                  SELECT srt.teritory_id                    route_id,
+                         (SELECT COUNT(*)
+                          FROM (SELECT
+                                    date_list,
+                                    TRIM(TO_CHAR(date_list,'DAY')) day_name
+                            FROM
+                            (
+                            SELECT
+                                    start_date + LEVEL - 1 AS date_list
+                            FROM
+                                    (
+                                    SELECT
+                                            TRUNC(SYSDATE-1, 'MONTH') start_date,
+                                            LAST_DAY(SYSDATE-1) end_date
+                                    FROM    dual
+                                    ) date_range
+                            CONNECT BY LEVEL <= end_date - start_date + 1
+                            )
+                            WHERE   date_list >= TRUNC(SYSDATE))
+                          WHERE TRIM(day_name) != 'FRIDAY') total_working_day
+                  FROM appsm.sales_rep_teritory srt
+                  WHERE srt.visit_frequency = 6) t
+                 ON t.route_id = v.route_id
+            --where v.route_id = :routeId

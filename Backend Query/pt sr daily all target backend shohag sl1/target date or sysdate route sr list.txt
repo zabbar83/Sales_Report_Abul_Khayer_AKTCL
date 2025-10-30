@@ -1,0 +1,35 @@
+select              dr.sales_rep_id,
+                    dr.sales_rep_name,
+                    dr.route_id,
+                    vta.route_name
+            from    v_teritory_all vta
+            JOIN
+                    (
+                    SELECT  sr.sales_rep_id,
+                            sr.sales_rep_name,
+                            srt.teritory_id route_id,
+                            case when :targetDate = :targetDate then trim(to_char(to_date(:targetDate,'dd-mm-yyyy'),'Day')) else trim(to_char(sysdate,'Day')) end day_name
+                    FROM    sales_rep_teritory srt
+                    JOIN    sales_rep sr ON srt.sales_rep_id=sr.id
+                    WHERE   srt.visit_frequency = 6
+                    UNION ALL
+                    SELECT
+                            sr.sales_rep_id,
+                            sr.sales_rep_name,
+                            srt.teritory_id route_id,
+                            case when :targetDate = :targetDate then trim(to_char(to_date(:targetDate,'dd-mm-yyyy'),'Day')) else trim(to_char(sysdate,'Day')) end day_name
+                    FROM    sales_rep_teritory srt
+                    JOIN    sales_rep_route_visit_day srrvd ON srt.teritory_id = srrvd.route_id
+                    JOIN    sales_rep sr ON srt.sales_rep_id=sr.id
+                            AND srt.sales_rep_id = srrvd.sales_rep_id
+                            AND srt.visit_frequency IN(2,3)
+                            AND INITCAP(TRIM(srrvd.visit_day)) =case when :targetDate = :targetDate then trim(to_char(to_date(:targetDate,'dd-mm-yyyy'),'Day')) else trim(to_char(sysdate,'Day')) end
+
+) dr
+                    ON  vta.route_id=dr.route_id
+                    and vta.zone_id=:zoneId
+                    and vta.route_name not like 'TMA%'
+                    and vta.route_name not like 'PRIME%'
+                    and vta.route_name not like 'SALES_MARKETING%'
+                    and vta.route_name not like 'PRISON%'
+                    and dr.day_name != 'Friday'

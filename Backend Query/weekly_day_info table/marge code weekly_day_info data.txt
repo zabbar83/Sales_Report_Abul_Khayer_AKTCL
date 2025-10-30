@@ -1,0 +1,201 @@
+-- insert into weekly_day_info 
+select  row_number () over (order by target_date) id,
+        --row_number () over (order by target_date) + (select max(id) from weekly_day_info) id,
+        frequency,
+        remaining_w_day,
+        target_date,
+        week_name,
+        route_id
+from
+(select  
+        b.route_id route_id,
+        a.work_day target_date,
+        6 frequency ,
+        c.week_name week_name,
+        c.remaining_w_day remaining_w_day
+from(
+select work_day,day_name
+from(
+SELECT
+        trunc(to_date(:firstDateMonth,'DD-MON-YY'), 'MM') + LEVEL - 1 AS work_day,
+        trim(to_char(trunc(to_date(:firstDateMonth,'DD-MON-YY'), 'MM') + LEVEL - 1,'DAY')) day_name
+        FROM    dual
+CONNECT BY LEVEL <= last_day(to_date(:firstDateMonth,'DD-MON-YY')) - trunc(to_date(:firstDateMonth,'DD-MON-YY'), 'MM') + 1
+ )where day_name != 'FRIDAY'
+ )a
+ cross join
+(
+SELECT
+        srt.teritory_id route_id
+FROM    sales_rep_teritory srt
+WHERE   srt.visit_frequency = 6
+)b
+JOIN (select *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+)c
+on a.work_day=c.work_date
+---------------------------
+union all
+
+select  
+        route_id,
+        target_date,
+        frequency,
+        week_name,
+        remaining_w_day
+from
+(select a.route_id route_id,
+        b.work_date target_date,
+        3 frequency,
+        b.week_name week_name,
+        b.remaining_w_day remaining_w_day
+from
+(SELECT  srt.teritory_id route_id,
+        srt.visit_frequency frequency,
+        trim(upper(srrvd.visit_day)) visit_day
+FROM    appsm.sales_rep_teritory srt
+JOIN    appsm.sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+AND     srt.sales_rep_id = srrvd.sales_rep_id
+AND     srt.visit_frequency IN (3)
+and     visit_day !='Friday'
+and     trim(upper(srrvd.visit_day)) in ('SATURDAY','MONDAY','WEDNESDAY')
+)a
+JOIN
+(
+select  *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+and     day_name in ('SATURDAY','MONDAY','WEDNESDAY')
+)b on a.visit_day=b.day_name
+
+union all
+
+select  a.route_id route_id,
+        b.work_date target_date,
+        3 frequency,
+        b.week_name week_name,
+        b.remaining_w_day remaining_w_day
+from
+(SELECT  srt.teritory_id route_id,
+        srt.visit_frequency frequency,
+        trim(upper(srrvd.visit_day)) visit_day
+FROM    appsm.sales_rep_teritory srt
+JOIN    appsm.sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+AND     srt.sales_rep_id = srrvd.sales_rep_id
+AND     srt.visit_frequency IN (3)
+and     visit_day !='Friday'
+and     trim(upper(srrvd.visit_day)) in ('SUNDAY','TUESDAY','THURSDAY')
+)a
+JOIN
+(
+select  *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+and     day_name in ('SUNDAY','TUESDAY','THURSDAY')
+)b on a.visit_day=b.day_name
+)
+
+-----------------------------
+
+union all
+
+select  
+        --row_number () over (order by target_date) id,
+        route_id,
+        target_date,
+        frequency,
+        week_name,
+        remaining_w_day
+from
+(select a.route_id route_id,
+        b.work_date target_date,
+        2 frequency,
+        b.week_name week_name,
+        b.remaining_w_day remaining_w_day
+from
+(SELECT  srt.teritory_id route_id,
+        srt.visit_frequency frequency,
+        trim(upper(srrvd.visit_day)) visit_day
+FROM    appsm.sales_rep_teritory srt
+JOIN    appsm.sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+AND     srt.sales_rep_id = srrvd.sales_rep_id
+AND     srt.visit_frequency IN (2)
+and     visit_day !='Friday'
+and     trim(upper(srrvd.visit_day)) in ('SATURDAY','TUESDAY')
+)a
+JOIN
+(
+select  *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+and     day_name in ('SATURDAY','TUESDAY')
+)b on a.visit_day=b.day_name
+
+union all
+
+select  a.route_id route_id,
+        b.work_date target_date,
+        2 frequency,
+        b.week_name week_name,
+        b.remaining_w_day remaining_w_day
+from
+(SELECT  srt.teritory_id route_id,
+        srt.visit_frequency frequency,
+        trim(upper(srrvd.visit_day)) visit_day
+FROM    appsm.sales_rep_teritory srt
+JOIN    appsm.sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+AND     srt.sales_rep_id = srrvd.sales_rep_id
+AND     srt.visit_frequency IN (2)
+and     visit_day !='Friday'
+and     trim(upper(srrvd.visit_day)) in ('SUNDAY','WEDNESDAY')
+)a
+JOIN
+(
+select  *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+and     day_name in ('SUNDAY','WEDNESDAY')
+)b on a.visit_day=b.day_name
+
+union all
+
+
+select  a.route_id route_id,
+        b.work_date target_date,
+        2 frequency,
+        b.week_name week_name,
+        b.remaining_w_day remaining_w_day
+from
+(SELECT  srt.teritory_id route_id,
+        srt.visit_frequency frequency,
+        trim(upper(srrvd.visit_day)) visit_day
+FROM    appsm.sales_rep_teritory srt
+JOIN    appsm.sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+AND     srt.sales_rep_id = srrvd.sales_rep_id
+AND     srt.visit_frequency IN (2)
+and     visit_day !='Friday'
+and     trim(upper(srrvd.visit_day)) in ('MONDAY','THURSDAY')
+)a
+JOIN
+(
+select  *
+from    monthly_day_info
+where   to_char(work_date,'MON-YY')=:targetMonth
+and     day_name !='FRIDAY'
+and     day_name in ('MONDAY','THURSDAY')
+)b on a.visit_day=b.day_name
+
+)
+)
+;

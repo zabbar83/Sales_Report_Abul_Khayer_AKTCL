@@ -1,0 +1,106 @@
+WITH brand as
+(select division_id,
+        division_name,
+        teritory_id teritoryId,
+        teritory_name teritoryName,
+        brand,
+        count(*) brandMemo,
+        --cig
+        count(case when quantity between 10 and 30 then memo else null end) tenTo30,
+        count(case when quantity between 40 and 50 then memo else null end) fortyTo50,
+        count(case when quantity between 60 and 90 then memo else null end) sixtyTo90,
+        count(case when quantity >= 100 then memo else null end) hundredPlus,
+        --bidi
+        count(case when quantity between 12 and 100 then memo else null end) first100,
+        count(case when quantity between 101 and 500 then memo else null end) second500,
+        count(case when quantity between 501 and 1000 then memo else null end) third1000,
+        count(case when quantity > 1000 then memo else null end) thousandPlus,
+        --match
+        count(case when quantity = 1 then memo else null end) dozen1,
+        count(case when quantity between 2 and 5 then memo else null end) dozen5,
+        count(case when quantity between 6 and 11 then memo else null end) dozen11,
+        count(case when quantity > 11 then memo else null end) moreThan11,
+        --lighter
+        count(case when quantity between 1 and 5 then memo else null end) pieces5,
+        count(case when quantity between 6 and 11 then memo else null end) pieces11,
+        count(case when quantity between 12 and 24 then memo else null end) pieces24,
+        count(case when quantity > 24 then memo else null end) moreThan24
+from (Select
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        p.PRODUCT_DESC brand,
+        im.inv_no memo,
+        sum(ii.quantity) quantity
+from    invoice_main im
+JOIN    invoice_items ii
+        ON im.inv_no=ii.inv_no
+JOIN    consumer_teritory ct
+        ON im.consumer_id=ct.consumer_id
+JOIN    v_teritory_all vta
+        ON ct.teritory_id=vta.route_id
+JOIN    product p 
+        ON ii.product_id=p.product_id
+where   to_date(to_char(im.txn_dt,'dd-mm-yyyy'),'dd-mm-yyyy')
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+and     p.product_cat_id=:catId
+and     p.PRODUCT_DESC=:productName
+and     vta.division_id = :divisionId
+and     ii.quantity > 0
+AND     im.inv_type = 'I'
+GROUP   by vta.wing_id, vta.wing_name, vta.division_id, vta.division_name,vta.teritory_id, vta.teritory_name, im.inv_no, p.PRODUCT_DESC
+)
+GROUP   by division_id,division_name,teritory_id, teritory_name, brand
+),
+outlet_count as
+(
+select  
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id,
+        vta.teritory_name,
+        sum(fb.outlet_quantity) outlet
+From    FBO fb
+        JOIN v_teritory_all vta
+        ON fb.route_id=vta.route_id
+        where fb.target_date
+        between to_date(:fromDate,'dd-mm-yyyy') and to_date(:toDate,'dd-mm-yyyy')
+        and trim(to_char(fb.target_date,'Day')) != 'Friday'
+and     vta.division_id= :divisionId
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,vta.teritory_name
+)
+Select  oc.division_name,
+        oc.teritory_id teritoryId,
+        oc.teritory_name teritoryName,
+        oc.outlet serviceOutlet,
+        NVL(Sum(brandMemo),0) brandMemo,
+        --cig
+        NVL(Sum(tenTo30),0)tenTo30,
+        NVL(Sum(fortyTo50),0)fortyTo50,
+        NVL(Sum(sixtyTo90),0)sixtyTo90,
+        NVL(Sum(hundredPlus),0) hundredPlus,
+        --bidi
+        NVL(Sum(first100),0)first100,
+        NVL(Sum(second500),0)second500,
+        NVL(Sum(third1000),0)third1000,
+        NVL(Sum(thousandPlus),0)thousandPlus,
+        --match
+        NVL(Sum(dozen1),0)dozen1,
+        NVL(Sum(dozen5),0)dozen5,
+        NVL(Sum(dozen11),0)dozen11,
+        NVL(Sum(moreThan11),0)moreThan11,
+        --lighter
+        NVL(Sum(pieces5),0)pieces5,
+        NVL(Sum(pieces11),0)pieces11,
+        NVL(Sum(pieces24),0)pieces24,
+        NVL(Sum(moreThan24),0)moreThan24
+From    outlet_count oc 
+    JOIN brand b
+        ON oc.teritory_id=b.teritoryId
+GROUP   by oc.division_name,oc.teritory_id , oc.teritory_name,oc.outlet
+order   by oc.teritory_id

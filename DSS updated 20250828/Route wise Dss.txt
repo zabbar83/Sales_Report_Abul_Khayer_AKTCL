@@ -1,0 +1,226 @@
+SELECT 
+vta.wing_id wingId,vta.wing_name wingName,vta.division_id divisionId,vta.division_name divisionName,vta.teritory_id teritoryId,
+vta.teritory_name teritoryName,vta.zone_id zoneId,vta.zone_name zoneName,vta.route_id routeId,vta.route_name routeName,
+NVL(max(t.target),0) target,
+to_char(to_date(:partitionMonth,'MON-YY')+0,'Day')DD1,
+to_char(to_date(:partitionMonth,'MON-YY')+1,'Day')DD2,
+to_char(to_date(:partitionMonth,'MON-YY')+2,'Day')DD3,
+to_char(to_date(:partitionMonth,'MON-YY')+3,'Day')DD4,
+to_char(to_date(:partitionMonth,'MON-YY')+4,'Day')DD5,
+to_char(to_date(:partitionMonth,'MON-YY')+5,'Day')DD6,
+to_char(to_date(:partitionMonth,'MON-YY')+6,'Day')DD7,
+to_char(to_date(:partitionMonth,'MON-YY')+7,'Day')DD8,
+to_char(to_date(:partitionMonth,'MON-YY')+8,'Day')DD9,
+to_char(to_date(:partitionMonth,'MON-YY')+9,'Day')DD10,
+to_char(to_date(:partitionMonth,'MON-YY')+10,'Day')DD11,
+to_char(to_date(:partitionMonth,'MON-YY')+11,'Day')DD12,
+to_char(to_date(:partitionMonth,'MON-YY')+12,'Day')DD13,
+to_char(to_date(:partitionMonth,'MON-YY')+13,'Day')DD14,
+to_char(to_date(:partitionMonth,'MON-YY')+14,'Day')DD15,
+to_char(to_date(:partitionMonth,'MON-YY')+15,'Day')DD16,
+to_char(to_date(:partitionMonth,'MON-YY')+16,'Day')DD17,
+to_char(to_date(:partitionMonth,'MON-YY')+17,'Day')DD18,
+to_char(to_date(:partitionMonth,'MON-YY')+18,'Day')DD19,
+to_char(to_date(:partitionMonth,'MON-YY')+19,'Day')DD20,
+to_char(to_date(:partitionMonth,'MON-YY')+20,'Day')DD21,
+to_char(to_date(:partitionMonth,'MON-YY')+21,'Day')DD22,
+to_char(to_date(:partitionMonth,'MON-YY')+22,'Day')DD23,
+to_char(to_date(:partitionMonth,'MON-YY')+23,'Day')DD24,
+to_char(to_date(:partitionMonth,'MON-YY')+24,'Day')DD25,
+to_char(to_date(:partitionMonth,'MON-YY')+25,'Day')DD26,
+to_char(to_date(:partitionMonth,'MON-YY')+26,'Day')DD27,
+to_char(to_date(:partitionMonth,'MON-YY')+27,'Day')DD28,
+to_char(to_date(:partitionMonth,'MON-YY')+28,'Day')DD29,
+to_char(to_date(:partitionMonth,'MON-YY')+29,'Day')DD30,
+to_char(to_date(:partitionMonth,'MON-YY')+30,'Day')DD31,
+max(case WHEN to_date('01-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a1,
+max(case WHEN to_date('02-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a2,
+max(case WHEN to_date('03-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a3,
+max(case WHEN to_date('04-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a4,
+max(case WHEN to_date('05-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a5,
+max(case WHEN to_date('06-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a6,
+max(case WHEN to_date('07-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a7,
+max(case WHEN to_date('08-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a8,
+max(case WHEN to_date('09-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a9,
+max(case WHEN to_date('10-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a10,
+max(case WHEN to_date('11-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a11,
+max(case WHEN to_date('12-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a12,
+max(case WHEN to_date('13-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a13,
+max(case WHEN to_date('14-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a14,
+max(case WHEN to_date('15-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a15,
+max(case WHEN to_date('16-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a16,
+max(case WHEN to_date('17-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a17,
+max(case WHEN to_date('18-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY  ELSE 0 end) a18,
+max(case WHEN to_date('19-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY  ELSE 0 end) a19,
+max(case WHEN to_date('20-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a20,
+max(case WHEN to_date('21-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a21,
+max(case WHEN to_date('22-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a22,
+max(case WHEN to_date('23-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a23,
+max(case WHEN to_date('24-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a24,
+max(case WHEN to_date('25-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a25,
+max(case WHEN to_date('26-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a26,
+max(case WHEN to_date('27-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a27,
+max(case WHEN to_date('28-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a28,
+max(case WHEN SUBSTR(:targetMonth,0,2) != 02 and to_date('29-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a29,
+max(case WHEN SUBSTR(:targetMonth,0,2) != 02 and to_date('30-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a30,
+max(case WHEN SUBSTR(:targetMonth,0,2) NOT in (02,04,06,09,11) and to_date('31-' || :targetMonth || '','dd-MM-yy') = target_date  then OUTLET_QUANTITY ELSE 0 end) a31,
+NVL(Max(d_01),0) D1, NVL(Max(m_01),0) M1,
+NVL(Max(d_02),0) D2, NVL(Max(m_02),0) M2,
+NVL(Max(d_03),0) D3, NVL(Max(m_03),0) M3,
+NVL(Max(d_04),0) D4, NVL(Max(m_04),0) M4,
+NVL(Max(d_05),0) D5, NVL(Max(m_05),0) M5,
+NVL(Max(d_06),0) D6, NVL(Max(m_06),0) M6,
+NVL(Max(d_07),0) D7, NVL(Max(m_07),0) M7,
+NVL(Max(d_08),0) D8, NVL(Max(m_08),0) M8,
+NVL(Max(d_09),0) D9, NVL(Max(m_09),0) M9,
+NVL(Max(d_10),0) D10, NVL(Max(m_10),0) M10,
+NVL(Max(d_11),0) D11, NVL(Max(m_11),0) M11,
+NVL(Max(d_12),0) D12, NVL(Max(m_12),0) M12,
+NVL(Max(d_13),0) D13, NVL(Max(m_13),0) M13,
+NVL(Max(d_14),0) D14, NVL(Max(m_14),0) M14,
+NVL(Max(d_15),0) D15, NVL(Max(m_15),0) M15,
+NVL(Max(d_16),0) D16, NVL(Max(m_16),0) M16,
+NVL(Max(d_17),0) D17, NVL(Max(m_17),0) M17,
+NVL(Max(d_18),0) D18, NVL(Max(m_18),0) M18,
+NVL(Max(d_19),0) D19, NVL(Max(m_19),0) M19,
+NVL(Max(d_20),0) D20, NVL(Max(m_20),0) M20,
+NVL(Max(d_21),0) D21, NVL(Max(m_21),0) M21,
+NVL(Max(d_22),0) D22, NVL(Max(m_22),0) M22,
+NVL(Max(d_23),0) D23, NVL(Max(m_23),0) M23,
+NVL(Max(d_24),0) D24, NVL(Max(m_24),0) M24,
+NVL(Max(d_25),0) D25, NVL(Max(m_25),0) M25,
+NVL(Max(d_26),0) D26, NVL(Max(m_26),0) M26,
+NVL(Max(d_27),0) D27, NVL(Max(m_27),0) M27,
+NVL(Max(d_28),0) D28, NVL(Max(m_28),0) M28,
+NVL(Max(d_29),0) D29, NVL(Max(m_29),0) M29,
+NVL(Max(d_30),0) D30, NVL(Max(m_30),0) M30,
+NVL(Max(d_31),0) D31, NVL(Max(m_31),0) M31,
+NVL(Max(totalOutlet),0) totalOutlet,
+NVL(Max(mon_total),0) salesTotal,
+NVL(Max(memo_total),0) memoTotal,
+NVL(Max(m_projection),0) memoProjection,
+NVL(Max(projection),0) salesProjection
+FROM    (select * from appsm.v_teritory_all
+        Where 1=1
+        and WING_ID = ANY(:wingId)
+        and DIVISION_ID = ANY(:divisionId)
+        and TERITORY_ID = ANY(:territoryId)
+        and ZONE_ID = ANY(:zoneId)
+        ) vta
+JOIN    appsm.fbo f on vta.route_id=f.route_id 
+AND     f.target_date between to_date('01-' || :partitionMonth) and last_day('01-' || :partitionMonth) 
+LEFT    JOIN (SELECT
+                        srmt.route_id,
+                        sum(srmt.QUANTITY) target
+                FROM    appsm.SALES_REP_MONTHLY_TARGET partition (AUG_25) srmt
+                JOIN    appsm.PRODUCT p ON srmt.PRODUCT_ID = p.PRODUCT_ID
+                WHERE   p.product_cat_id = :productCatId
+                and     p.PRODUCT_DESC = :brandName
+                and     p.product_short_name = :variantName
+                GROUP   BY srmt.route_id
+            )t on vta.route_id=t.route_id
+LEFT    JOIN (select 
+            t2.wing_id,t2.wing_name,t2.division_id,t2.division_name,t2.teritory_id,
+            t2.teritory_name,t2.zone_id,t2.zone_name,t2.route_id,t2.route_name,
+            count(distinct t2.consumer_id)totalOutlet,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '01-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '01-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_01,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '02-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '02-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_02,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '03-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '03-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_03,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '04-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '04-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_04,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '05-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '05-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_05,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '06-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '06-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_06,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '07-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '07-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_07,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '08-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '08-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_08,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '09-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '09-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_09,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '10-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '10-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_10,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '11-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '11-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_11,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '12-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '12-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_12,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '13-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '13-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_13,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '14-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '14-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_14,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '15-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '15-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_15,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '16-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '16-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_16,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '17-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '17-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_17,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '18-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '18-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_18,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '19-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '19-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_19,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '20-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '20-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_20,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '21-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '21-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_21,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '22-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '22-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_22,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '23-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '23-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_23,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '24-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '24-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_24,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '25-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '25-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_25,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '26-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '26-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_26,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '27-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '27-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_27,
+            COUNT(DISTINCT CASE WHEN t2.txn_dt BETWEEN '28-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '28-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.inv_no END) m_28,
+            COUNT(DISTINCT CASE WHEN to_char(t2.txn_dt,'DD')='29' THEN t2.inv_no else null END) m_29,
+            COUNT(DISTINCT CASE WHEN to_char(t2.txn_dt,'DD')='30' THEN t2.inv_no else null END) m_30,
+            COUNT(DISTINCT CASE WHEN to_char(t2.txn_dt,'DD')='31' THEN t2.inv_no else null END) m_31,
+            
+            SUM(CASE WHEN t2.txn_dt BETWEEN '01-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '01-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_01,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '02-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '02-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_02,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '03-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '03-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_03,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '04-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '04-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_04,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '05-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '05-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_05,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '06-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '06-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_06,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '07-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '07-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_07,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '08-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '08-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_08,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '09-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '09-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_09,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '10-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '10-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_10,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '11-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '11-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_11,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '12-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '12-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_12,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '13-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '13-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_13,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '14-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '14-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_14,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '15-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '15-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_15,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '16-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '16-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_16,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '17-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '17-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_17,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '18-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '18-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_18,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '19-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '19-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_19,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '20-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '20-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_20,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '21-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '21-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_21,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '22-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '22-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_22,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '23-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '23-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_23,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '24-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '24-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_24,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '25-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '25-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_25,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '26-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '26-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_26,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '27-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '27-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_27,
+            SUM(CASE WHEN t2.txn_dt BETWEEN '28-' || :partitionMonth || ' 12.00.00.000000000 AM' AND '28-' || :partitionMonth || ' 11.59.59.999999999 PM' THEN t2.quantity ELSE 0 END) d_28,
+            SUM(CASE WHEN to_char(t2.txn_dt,'DD')='29' THEN t2.quantity else 0 END) d_29,
+            SUM(CASE WHEN to_char(t2.txn_dt,'DD')='30' THEN t2.quantity else 0 END) d_30,
+            SUM(CASE WHEN to_char(t2.txn_dt,'DD')='31' THEN t2.quantity else 0 END) d_31,
+            sum(t2.quantity) mon_total,
+            count(distinct t2.INV_NO) memo_total,
+            count(distinct t2.INV_NO) * :totalWorkingDay / :passedWorkingDay m_projection,
+            sum(t2.quantity) * :totalWorkingDay / :passedWorkingDay projection
+            from    appsm.v_product_teritory p
+            JOIN    (select  vta.*,
+                            ct.consumer_id,
+                            im.txn_dt,
+                            ii.QUANTITY,
+                            ii.TOTAL_AMOUNT,
+                            ii.PRODUCT_ID,
+                            im.INV_TYPE,
+                            im.INV_NO,
+                            im.SALES_REP_ID
+                    from    (select * from appsm.v_teritory_all
+                            Where 1=1
+                            and WING_ID = ANY(:wingId)
+                            and DIVISION_ID = ANY(:divisionId)
+                            and TERITORY_ID = ANY(:territoryId)
+                            and ZONE_ID = ANY(:zoneId)
+                            ) vta
+                    JOIN    appsm.consumer_teritory ct on vta.route_id=ct.teritory_id
+                    JOIN    appsm.invoice_main partition (AUG_25) im on ct.consumer_id=im.consumer_id
+                    JOIN    appsm.invoice_items partition (AUG_25) ii on im.inv_no=ii.inv_no
+                    JOIN    appsm.product p on ii.product_id=p.product_id
+                    where   im.INV_TYPE = 'I'
+                    and     ii.quantity > 0
+                    and     p.product_cat_id = :productCatId
+                    and     p.PRODUCT_DESC = :brandName
+                    and     p.product_short_name = :variantName
+                ) t2 
+                    ON p.route_id=t2.route_id AND t2.PRODUCT_ID = p.PRODUCT_ID
+            group   by t2.wing_id,t2.wing_name,t2.division_id,t2.division_name,t2.teritory_id,
+                    t2.teritory_name,t2.zone_id,t2.zone_name,t2.route_id,t2.route_name
+            )s on vta.route_id=s.route_id
+Group   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,
+        vta.teritory_name,vta.zone_id,vta.zone_name,vta.route_id,vta.route_name
+Order   by vta.wing_id,vta.division_id,vta.teritory_id,vta.zone_id,vta.route_id

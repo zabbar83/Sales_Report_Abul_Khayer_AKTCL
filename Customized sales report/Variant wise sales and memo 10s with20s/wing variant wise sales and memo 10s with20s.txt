@@ -1,0 +1,63 @@
+select  v.wing_id wingId,v.wing_name wingName,
+        sum(case when p.product_id IN (1,2) then ii.quantity else 0 end) rvSale,
+        count(distinct (case when p.product_id IN (1,2) then im.inv_no else null end)) rvMemo,
+        
+        sum(case when p.product_id IN (3) then ii.quantity else 0 end) rexonSale,
+        count(distinct (case when p.product_id IN (3) then im.inv_no else null end)) rexonMemo,
+        
+        sum(case when p.product_id IN (4,5) then ii.quantity else 0 end) mariseSale,
+        count(distinct (case when p.product_id IN (4,5) then im.inv_no else null end)) mariseMemo,
+        
+        sum(case when p.product_id IN (6) then ii.quantity else 0 end) smkSale,
+        count(distinct (case when p.product_id IN (6) then im.inv_no else null end)) smkMemo,
+        
+        sum(case when p.product_id IN (7,15) then ii.quantity else 0 end) sabSale,
+        count(distinct (case when p.product_id IN (7,15) then im.inv_no else null end)) sabMemo,
+        
+        sum(case when p.product_id IN (8) then ii.quantity else 0 end) eabSale,
+        count(distinct (case when p.product_id IN (8) then im.inv_no else null end)) eabMemo,
+        
+        sum(case when p.product_id IN (9) then ii.quantity else 0 end) fbSale,
+        count(distinct (case when p.product_id IN (9) then im.inv_no else null end)) fbMemo,
+        
+        sum(case when p.product_id IN (10) then ii.quantity else 0 end) salmonSale,
+        count(distinct (case when p.product_id IN (10) then im.inv_no else null end)) salmonMemo,
+        
+        sum(case when p.product_id IN (11,12) then ii.quantity else 0 end) riSale,
+        count(distinct (case when p.product_id IN (11,12) then im.inv_no else null end)) riMemo,
+        
+        sum(case when p.product_id IN (13,14) then ii.quantity else 0 end) rbSale,
+        count(distinct (case when p.product_id IN (13,14) then im.inv_no else null end)) rbMemo,
+        
+        sum(case when p.product_id IN (16,17) then ii.quantity else 0 end) smAmeSale,
+        count(distinct (case when p.product_id IN (16,17) then im.inv_no else null end)) smAmeMemo,
+        
+        sum(case when p.product_id IN (18,19) then ii.quantity else 0 end) smTurSale,
+        count(distinct (case when p.product_id IN (18,19) then im.inv_no else null end)) smTurMemo,
+        
+        sum(case when p.product_id IN (20,21) then ii.quantity else 0 end) smBraSale,
+        count(distinct (case when p.product_id IN (20,21) then im.inv_no else null end)) smBraMemo,
+        
+        sum(case when p.product_id IN (22,23) then ii.quantity else 0 end) bdSale,
+        count(distinct (case when p.product_id IN (22,23) then im.inv_no else null end)) bdMemo,
+        
+        sum(case when p.product_id IN (24) then ii.quantity else 0 end) asterSale,
+        count(distinct (case when p.product_id IN (24) then im.inv_no else null end)) asterMemo,
+        
+        sum(case when p.product_id IN (25,26) then ii.quantity else 0 end) bdfSale,
+        count(distinct (case when p.product_id IN (25,26) then im.inv_no else null end)) bdfMemo
+        
+from    v_teritory_all v
+JOIN    consumer_teritory ct on v.route_id=ct.teritory_id
+JOIN    consumer c on ct.consumer_id=c.id
+JOIN    invoice_main PARTITION (JUN_24) im on ct.consumer_id=im.consumer_id
+JOIN    invoice_items PARTITION (JUN_24) ii on im.inv_no=ii.inv_no
+JOIN    product p on ii.product_id=p.product_id
+where   im.inv_type='I'
+and     ii.quantity > 0
+and     im.total_amount > 0
+--and     to_char(im.txn_dt, 'dd-mm-yyyy')=:targetDate
+and     v.wing_id like :wingId || '%'
+and     p.product_id = any(:productId)
+group   by v.wing_id,v.wing_name
+order   by v.wing_id

@@ -1,0 +1,342 @@
+select  
+        vta.wing_id wingId, 
+        vta.wing_name wingName, 
+        vta.division_id divisionId, 
+        vta.division_name divisionName, 
+        vta.teritory_id teritoryId,
+        vta.teritory_name teritoryName,
+        SUM(f.outlet_quantity) outletNo,
+        NVL(SUM(msbSale10), 0) msbSale10, 
+        NVL(SUM(msbSale20), 0) msbSale20,
+        NVL(SUM(msbSale), 0) msbSale,
+     
+        NVL(SUM(mgSale10), 0) mgSale10,
+        NVL(SUM(mgSale20), 0) mgSale20,
+        NVL(SUM(mgSale), 0) mgSale,
+        NVL(SUM(totalmariseSale), 0) totalmariseSale,
+        NVL(SUM(bddfSale10), 0) bddfSale10,
+        NVL(SUM(bddfSale20), 0) bddfSale20,
+        NVL(SUM(bddfSale), 0) bddfSale,
+        NVL(SUM(bdfcSale10), 0) bdfcSale10,
+        NVL(SUM(bdfcSale20), 0) bdfcSale20,
+        NVL(SUM(bdfcSale), 0) bdfcSale,
+        NVL(SUM(bdaSale10), 0) bdaSale10,
+        NVL(SUM(bdaSale20), 0) bdaSale20,
+        NVL(SUM(bdaSale), 0) bdaSale,
+        NVL(SUM(mrSale10), 0) mrSale10,
+        NVL(SUM(mrSale20), 0) mrSale20,
+        NVL(SUM(mrSale), 0) mrSale,
+        NVL(SUM(mbSale10), 0) mbSale10,
+        NVL(SUM(mbSale20), 0) mbSale20,
+        NVL(SUM(mbSale), 0) mbSale,
+        NVL(SUM(maximSale), 0) maximSale,
+        NVL(SUM(bdSale), 0) bdSale,
+        NVL(SUM(smSale10), 0) smSale10,
+        NVL(SUM(smSale20), 0) smSale20,
+        NVL(SUM(smSale), 0) smSale,
+        NVL(SUM(ariseoSale), 0) ariseoSale,
+        NVL(SUM(ariseaSale), 0) ariseaSale,
+        NVL(SUM(arissSale), 0) arissSale,
+        NVL(SUM(ariseSale), 0) ariseSale,
+        NVL(SUM(avonSale), 0) avonSale,
+        NVL(SUM(sfmSale10), 0) sfmSale10,
+        NVL(SUM(sfmSale20), 0) sfmSale20,
+        NVL(SUM(sfmSale), 0) sfmSale,
+        NVL(SUM(srSale10), 0) srSale10,
+        NVL(SUM(srSale20), 0) srSale20,
+        NVL(SUM(srSale), 0) srSale,
+        NVL(SUM(ssSale10), 0) ssSale10,
+        NVL(SUM(ssSale20), 0) ssSale20,
+        NVL(SUM(ssSale), 0) ssSale,
+        NVL(SUM(totalSupremeSale), 0) totalSupremeSale,
+        NVL(SUM(cigaretteSale), 0) cigaretteSale,
+        NVL(SUM(sabSale25), 0) sabSale25,
+        NVL(SUM(sabSale12), 0) sabSale12,
+        NVL(SUM(sabSale), 0) sabSale,
+        
+        NVL(SUM(abSale25), 0) abSale25,
+        NVL(SUM(abSale12), 0) abSale12,
+        NVL(SUM(abSale), 0) abSale,
+        
+        NVL(SUM(eabSale), 0) eabSale,
+        NVL(SUM(absSale), 0) absSale,
+        NVL(SUM(abgSale), 0) abgSale,
+        NVL(SUM(bidiSale), 0) bidiSale,
+        
+        NVL(SUM(flameboxSale), 0) flameboxSale,
+        NVL(SUM(salmonSale), 0) salmonSale,
+        NVL(SUM(matchSale), 0) matchSale,
+        NVL(SUM(asterSale), 0) asterSale,
+        NVL(SUM(asterstSale), 0) asterstSale,
+        NVL(SUM(sparkSale), 0) sparkSale,
+        NVL(SUM(lighterSale), 0) lighterSale,
+        
+        NVL(SUM(msbMemo10), 0) msbMemo10,
+        NVL(SUM(msbMemo20), 0) msbMemo20,
+        NVL(SUM(msbMemo), 0) msbMemo,
+        
+        NVL(SUM(mgMemo10), 0) mgMemo10,
+        NVL(SUM(mgMemo20), 0) mgMemo20,
+        NVL(SUM(mgMemo), 0) mgMemo,
+        
+        NVL(SUM(totalmariseMemo), 0) totalmariseMemo,
+        
+        NVL(SUM(bddfMemo10), 0) bddfMemo10,
+        NVL(SUM(bddfMemo20), 0) bddfMemo20,
+        NVL(SUM(bddfMemo), 0) bddfMemo,
+        
+        NVL(SUM(bdfcMemo10), 0) bdfcMemo10,
+        NVL(SUM(bdfcMemo20), 0) bdfcMemo20,
+        NVL(SUM(bdfcMemo), 0) bdfcMemo,
+        
+        NVL(SUM(bdaMemo10), 0) bdaMemo10,
+        NVL(SUM(bdaMemo20), 0) bdaMemo20,
+        NVL(SUM(bdaMemo), 0) bdaMemo,
+        
+        NVL(SUM(bdMemo), 0) bdMemo,
+        
+        NVL(SUM(mrMemo10), 0) mrMemo10,
+        NVL(SUM(mrMemo20), 0) mrMemo20,
+        NVL(SUM(mrMemo), 0) mrMemo,
+        
+        NVL(SUM(mbMemo10), 0) mbMemo10,
+        NVL(SUM(mbMemo20), 0) mbMemo20,
+        NVL(SUM(mbMemo), 0) mbMemo,
+        
+        NVL(SUM(totalMaximMemo), 0) totalMaximMemo,
+        
+        NVL(SUM(smMemo10), 0) smMemo10,
+        NVL(SUM(smMemo20), 0) smMemo20,
+        NVL(SUM(smMemo), 0) smMemo,
+        
+        NVL(SUM(arisoMemo), 0) arisoMemo,
+        NVL(SUM(arisaMemo), 0) arisaMemo,
+        NVL(SUM(arissMemo), 0) arissMemo,
+        NVL(SUM(arisMemo), 0) arisMemo,
+        NVL(SUM(avonMemo), 0) avonMemo,
+        
+        NVL(SUM(sfmMemo10), 0) sfmMemo10,
+        NVL(SUM(sfmMemo20), 0) sfmMemo20,
+        NVL(SUM(sfmMemo), 0) sfmMemo,
+        
+        NVL(SUM(srMemo10), 0) srMemo10,
+        NVL(SUM(srMemo20), 0) srMemo20,
+        NVL(SUM(srMemo), 0) srMemo,
+        
+        NVL(SUM(ssMemo10), 0) ssMemo10,
+        NVL(SUM(ssMemo20), 0) ssMemo20,
+        NVL(SUM(ssMemo), 0) ssMemo,
+        
+        NVL(SUM(totalSupremeMemo), 0) totalSupremeMemo,
+        NVL(SUM(cigaretteMemo), 0) cigaretteMemo,
+        
+        NVL(SUM(sabMemo25), 0) sabMemo25,
+        NVL(SUM(sabMemo12), 0) sabMemo12,
+        NVL(SUM(sabMemo), 0) sabMemo,
+        
+        NVL(SUM(abMemo25), 0) abMemo25,
+        NVL(SUM(abMemo12), 0) abMemo12,
+        NVL(SUM(abMemo), 0) abMemo,
+        
+        NVL(SUM(eabMemo), 0) eabMemo,
+        NVL(SUM(absMemo), 0) absMemo,
+        NVL(SUM(abgMemo), 0) abgMemo,
+        NVL(SUM(bidiMemo), 0) bidiMemo,
+        
+        NVL(SUM(flameboxMemo), 0) flameboxMemo,
+        NVL(SUM(salmonMemo), 0) salmonMemo,
+        NVL(SUM(matchMemo), 0) matchMemo,
+        NVL(SUM(asterMemo), 0) asterMemo,
+        NVL(SUM(asterstMemo), 0) asterstMemo,
+        NVL(SUM(sparkMemo), 0) sparkMemo,
+        NVL(SUM(lighterMemo), 0) lighterMemo,
+        NVL(SUM(totalMemo), 0) totalMemo
+from    appsm.v_teritory_all vta
+JOIN    (select route_id, sum(outlet_quantity) outlet_quantity 
+            from appsm.fbo where target_date BETWEEN :fromDate and :toDate
+            group by route_id) f on vta.route_id=f.route_id
+and     (:wingId is null or wing_id=:wingId)
+and     (:divisionId is null or division_id=:divisionId)
+and     (:teritoryId is null or teritory_id=:teritoryId)
+LEFT    JOIN (
+                
+                select  
+                        ct.teritory_id route_id,
+                        SUM(CASE WHEN p.product_id =4 THEN ii.quantity ELSE 0 END) msbSale10,
+                        SUM(CASE WHEN p.product_id=5 THEN ii.quantity ELSE 0 END) msbSale20,
+                        SUM(CASE WHEN p.product_id IN (4,5) THEN ii.quantity ELSE 0 END) msbSale,
+                        
+                        SUM(CASE WHEN P.PRODUCT_ID = 30 THEN II.QUANTITY ELSE 0 END) mgSale10,
+                        SUM(CASE WHEN P.PRODUCT_ID = 31 THEN II.QUANTITY ELSE 0 END) mgSale20,
+                        SUM(CASE WHEN P.PRODUCT_ID IN (30,31) THEN II.QUANTITY ELSE 0 END) mgSale,
+                        
+                        SUM(CASE WHEN P.PRODUCT_ID IN (30,31,4,5) THEN II.QUANTITY ELSE 0 END) totalmariseSale,
+                        
+                        SUM(CASE WHEN p.product_id =22 THEN ii.quantity ELSE 0 END) bddfSale10,
+                        SUM(CASE WHEN p.product_id= 23 THEN ii.quantity ELSE 0 END) bddfSale20,
+                        SUM(CASE WHEN p.product_id IN (22,23) THEN ii.quantity ELSE 0 END) bddfSale,
+                        
+                        SUM(CASE WHEN p.product_id = 25 THEN ii.quantity ELSE 0 END) bdfcSale10,
+                        SUM(CASE WHEN p.product_id = 26 THEN ii.quantity ELSE 0 END) bdfcSale20,
+                        SUM(CASE WHEN p.product_id IN (25,26 ) THEN ii.quantity ELSE 0 END) bdfcSale,
+                        
+                        SUM(CASE WHEN p.product_id = 28 THEN ii.quantity ELSE 0 END) bdaSale10,
+                        SUM(CASE WHEN p.product_id = 29 THEN ii.quantity ELSE 0 END) bdaSale20,
+                        SUM(CASE WHEN p.product_id IN (28,29) THEN ii.quantity ELSE 0 END) bdaSale,
+                        SUM(CASE WHEN p.product_id = 47 THEN ii.quantity ELSE 0 END) mrSale10,
+                        SUM(CASE WHEN p.product_id = 48 THEN ii.quantity ELSE 0 END) mrSale20,
+                        SUM(CASE WHEN p.product_id IN (47,48) THEN ii.quantity ELSE 0 END) mrSale,
+                        SUM(CASE WHEN p.product_id = 49 THEN ii.quantity ELSE 0 END) mbSale10,
+                        SUM(CASE WHEN p.product_id = 50 THEN ii.quantity ELSE 0 END) mbSale20,
+                        SUM(CASE WHEN p.product_id IN (49,50) THEN ii.quantity ELSE 0 END) mbSale,
+                        SUM(CASE WHEN p.product_id IN (47,48,49,50) THEN ii.quantity ELSE 0 END) maximSale,
+                        SUM(CASE WHEN p.product_id IN (22, 23, 25, 26, 28, 29) THEN ii.quantity ELSE 0 END) bdSale,
+                        
+                        SUM(CASE WHEN p.product_id =16 THEN ii.quantity ELSE 0 END) smSale10,
+                        SUM(CASE WHEN p.product_id=17 THEN ii.quantity ELSE 0 END) smSale20,
+                        
+                        SUM(CASE WHEN p.product_id IN (16,17) THEN ii.quantity ELSE 0 END) smSale,
+                        
+                        SUM(CASE WHEN p.product_id =32 THEN ii.quantity ELSE 0 END) ariseoSale,
+                        SUM(CASE WHEN p.product_id=33 THEN ii.quantity ELSE 0 END) ariseaSale,
+                        SUM(CASE WHEN p.product_id=41 THEN ii.quantity ELSE 0 END) arissSale,
+                        SUM(CASE WHEN p.product_id IN (32,33,41) THEN ii.quantity ELSE 0 END) ariseSale,
+                        SUM(CASE WHEN p.product_id = 44 THEN ii.quantity ELSE 0 END) avonSale,
+                        SUM(CASE WHEN P.PRODUCT_ID = 34 THEN II.QUANTITY ELSE 0 END) sfmSale10,
+                        SUM(CASE WHEN P.PRODUCT_ID = 35 THEN II.QUANTITY ELSE 0 END) sfmSale20,
+                        SUM(CASE WHEN P.PRODUCT_ID IN (34,35) THEN II.QUANTITY ELSE 0 END) sfmSale,
+                        
+                        SUM(CASE WHEN P.PRODUCT_ID = 37 THEN II.QUANTITY ELSE 0 END) srSale10,
+                        SUM(CASE WHEN P.PRODUCT_ID = 38 THEN II.QUANTITY ELSE 0 END) srSale20,
+                        SUM(CASE WHEN P.PRODUCT_ID IN (37,38) THEN II.QUANTITY ELSE 0 END) srSale,
+                        
+                        SUM(CASE WHEN P.PRODUCT_ID = 39 THEN II.QUANTITY ELSE 0 END) ssSale10,
+                        SUM(CASE WHEN P.PRODUCT_ID = 40 THEN II.QUANTITY ELSE 0 END) ssSale20,
+                        SUM(CASE WHEN P.PRODUCT_ID IN (39,40) THEN II.QUANTITY ELSE 0 END) ssSale,
+                        
+                        SUM(CASE WHEN p.product_id IN (34,35, 37,38,39,40) THEN ii.quantity ELSE 0 END) totalSupremeSale,
+                        
+                        SUM(CASE WHEN p.product_cat_id=101 THEN ii.quantity ELSE 0 END) cigaretteSale,
+                        
+                        SUM(CASE WHEN p.product_id =7 THEN ii.quantity ELSE 0 END) sabSale25,
+                        SUM(CASE WHEN p.product_id =15 THEN ii.quantity ELSE 0 END) sabSale12,
+                        SUM(CASE WHEN p.product_id IN (7,15) THEN ii.quantity ELSE 0 END) sabSale,
+                        SUM(CASE WHEN p.product_id =42 THEN ii.quantity ELSE 0 END) abSale25,
+                        SUM(CASE WHEN p.product_id =43 THEN ii.quantity ELSE 0 END) abSale12,
+                        SUM(CASE WHEN p.product_id IN (42,43) THEN ii.quantity ELSE 0 END) abSale,
+                        SUM(CASE WHEN p.product_id =8 THEN ii.quantity ELSE 0 END) eabSale,
+                        SUM(CASE WHEN p.product_id =45 THEN ii.quantity ELSE 0 END) absSale,
+                        SUM(CASE WHEN p.product_id =46 THEN ii.quantity ELSE 0 END) abgSale,
+                        SUM(CASE WHEN p.product_cat_id=102  THEN ii.quantity ELSE 0 END) bidiSale,
+                        
+                        SUM(CASE WHEN p.product_id = 9  THEN ii.quantity ELSE 0 END) flameboxSale,
+                        
+                        SUM(CASE WHEN p.product_id = 10  THEN ii.quantity ELSE 0 END) salmonSale,
+                        
+                        SUM(CASE WHEN p.product_cat_id=103 THEN ii.quantity ELSE 0 END) matchSale,
+                        
+                        SUM(CASE WHEN p.product_id=24 THEN ii.quantity ELSE 0 END) asterSale,
+                        
+                        SUM(CASE WHEN p.product_id=27 THEN ii.quantity ELSE 0 END) asterstSale,
+                        
+                        SUM(CASE WHEN p.product_id = 36 THEN ii.quantity ELSE 0 END)  sparkSale,
+                        
+                        SUM(CASE WHEN p.product_cat_id=104 THEN ii.quantity ELSE 0 END) lighterSale,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id =4 THEN ii.inv_no ELSE NULL END) msbMemo10,
+                        COUNT(DISTINCT CASE WHEN p.product_id =5 THEN ii.inv_no ELSE NULL END) msbMemo20,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN (4,5) THEN ii.inv_no ELSE NULL END) msbMemo, 
+                        
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 30 THEN II.INV_NO ELSE NULL END) mgMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 31 THEN II.INV_NO ELSE NULL END) mgMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (30, 31) THEN II.INV_NO ELSE NULL END) mgMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (30, 31, 4, 5) THEN II.INV_NO ELSE NULL END) totalmariseMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id =22 THEN ii.inv_no ELSE NULL END) bddfMemo10,
+                        COUNT(DISTINCT CASE WHEN p.product_id=23 THEN ii.inv_no ELSE NULL END) bddfMemo20,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN (22,23) THEN ii.inv_no ELSE NULL END) bddfMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=25 THEN ii.inv_no ELSE NULL END) bdfcMemo10,
+                        COUNT(DISTINCT CASE WHEN p.product_id=26 THEN ii.inv_no ELSE NULL END) bdfcMemo20,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN(25,26) THEN ii.inv_no ELSE NULL END) bdfcMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=28 THEN ii.inv_no ELSE NULL END) bdaMemo10,
+                        COUNT(DISTINCT CASE WHEN p.product_id=29 THEN ii.inv_no ELSE NULL END) bdaMemo20,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN(28,29) THEN ii.inv_no ELSE NULL END) bdaMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id IN (22, 23, 25, 26,28,29) THEN ii.inv_no ELSE NULL END) bdMemo,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 47 THEN II.INV_NO ELSE NULL END) mrMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 48 THEN II.INV_NO ELSE NULL END) mrMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (47, 48) THEN II.INV_NO ELSE NULL END) mrMemo,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 49 THEN II.INV_NO ELSE NULL END) mbMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 50 THEN II.INV_NO ELSE NULL END) mbMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (49, 50) THEN II.INV_NO ELSE NULL END) mbMemo,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (47,48,49,50) THEN II.INV_NO ELSE NULL END) totalMaximMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id=16 THEN ii.inv_no ELSE NULL END) smMemo10,
+                        COUNT(DISTINCT CASE WHEN p.product_id =17 THEN ii.inv_no ELSE NULL END) smMemo20,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id IN (16,17) THEN ii.inv_no ELSE NULL END) smMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id =32 THEN ii.inv_no ELSE NULL END) arisoMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =33 THEN ii.inv_no ELSE NULL END) arisaMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =41 THEN ii.inv_no ELSE NULL END) arissMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN (33,32,41) THEN ii.inv_no ELSE NULL END) arisMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =44 THEN ii.inv_no ELSE NULL END) avonMemo,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 34 THEN II.INV_NO ELSE NULL END) sfmMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 35 THEN II.INV_NO ELSE NULL END) sfmMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (34,35) THEN II.INV_NO ELSE NULL END) sfmMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 37 THEN II.INV_NO ELSE NULL END) srMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 38 THEN II.INV_NO ELSE NULL END) srMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (37,38) THEN II.INV_NO ELSE NULL END) srMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 39 THEN II.INV_NO ELSE NULL END) ssMemo10,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID = 40 THEN II.INV_NO ELSE NULL END) ssMemo20,
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (39,40) THEN II.INV_NO ELSE NULL END) ssMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN P.PRODUCT_ID IN (34,35, 37,38,39,40) THEN II.INV_NO ELSE NULL END) totalSupremeMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_cat_id=101 THEN ii.inv_no ELSE NULL END) cigaretteMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=7 THEN ii.inv_no ELSE NULL END) sabMemo25,
+                        COUNT(DISTINCT CASE WHEN p.product_id=15 THEN ii.inv_no ELSE NULL END) sabMemo12,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN(7,15) THEN ii.inv_no ELSE NULL END) sabMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id=42 THEN ii.inv_no ELSE NULL END) abMemo25,
+                        COUNT(DISTINCT CASE WHEN p.product_id=43 THEN ii.inv_no ELSE NULL END) abMemo12,
+                        COUNT(DISTINCT CASE WHEN p.product_id IN(42,43) THEN ii.inv_no ELSE NULL END) abMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =8 THEN ii.inv_no ELSE NULL END) eabMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =45 THEN ii.inv_no ELSE NULL END) absMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_id =46 THEN ii.inv_no ELSE NULL END) abgMemo,
+                        COUNT(DISTINCT CASE WHEN p.product_cat_id=102 THEN ii.inv_no ELSE NULL END) bidiMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=9  THEN ii.inv_no ELSE NULL END) flameboxMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=10 THEN ii.inv_no ELSE NULL END) salmonMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_cat_id=103 THEN ii.inv_no ELSE NULL END) matchMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=24 THEN ii.inv_no ELSE NULL END) asterMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=27 THEN ii.inv_no ELSE NULL END) asterstMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_id=36 THEN ii.inv_no ELSE NULL END) sparkMemo,
+                        
+                        COUNT(DISTINCT CASE WHEN p.product_cat_id=104 THEN ii.inv_no ELSE NULL END) lighterMemo,
+                        
+                        COUNT(DISTINCT ii.inv_no) totalMemo
+                from    appsm.v_teritory_all vta 
+                JOIN    appsm.consumer_teritory ct on vta.route_id=ct.teritory_id
+                and     (:wingId is null or wing_id=:wingId)
+                and     (:divisionId is null or division_id=:divisionId)
+                and     (:teritoryId is null or vta.teritory_id=:teritoryId)
+                JOIN    appsm.invoice_main PARTITION(JUL_25) im on ct.consumer_id=im.consumer_id
+                AND     im.txn_dt BETWEEN :fromDate || ' 12.00.00.000000000 AM' and :toDate || ' 11.59.59.999999999 PM'
+                AND     im.inv_type='I'
+                LEFT    JOIN appsm.invoice_items PARTITION(JUL_25) ii on im.inv_no=ii.inv_no
+                AND     ii.quantity > 0
+                JOIN    appsm.product p on ii.product_id=p.product_id
+                group   by ct.teritory_id
+             )s on vta.route_id=s.route_id
+Group   by vta.wing_id ,vta.wing_name ,vta.division_id ,vta.division_name ,vta.teritory_id ,vta.teritory_name
+order   by vta.wing_id, vta.division_id ,vta.teritory_id

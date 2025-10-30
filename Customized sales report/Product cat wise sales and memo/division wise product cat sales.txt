@@ -1,0 +1,23 @@
+select  v.wing_id wingId,v.wing_name wingName,v.division_id divisionId,v.division_name divisionName,
+        sum(case when p.product_cat_id IN (101) then ii.quantity else 0 end) cigSale,
+        count(distinct (case when p.product_cat_id IN (101) then im.inv_no else null end)) cigMemo,
+        sum(case when p.product_cat_id IN (102) then ii.quantity else 0 end) bidiSale,
+        count(distinct (case when p.product_cat_id IN (102) then im.inv_no else null end)) bidiMemo,
+        sum(case when p.product_cat_id IN (103) then ii.quantity else 0 end) matchSale,
+        count(distinct (case when p.product_cat_id IN (103) then im.inv_no else null end)) matchMemo,
+        sum(case when p.product_cat_id IN (104) then ii.quantity else 0 end) lighterSale,
+        count(distinct (case when p.product_cat_id IN (104) then im.inv_no else null end)) lighterMemo
+from    v_teritory_all v
+JOIN    consumer_teritory ct on v.route_id=ct.teritory_id
+JOIN    invoice_main PARTITION (JUN_24) im on ct.consumer_id=im.consumer_id
+JOIN    invoice_items PARTITION (JUN_24) ii on im.inv_no=ii.inv_no
+JOIN    product p on ii.product_id=p.product_id
+where   im.inv_type='I'
+and     ii.quantity > 0
+and     im.total_amount > 0
+--and     to_char(im.txn_dt, 'dd-mm-yyyy')=:targetDate
+and     v.wing_id like :wingId || '%'
+and     v.division_id like :divisionId || '%'
+and     p.product_cat_id =any(:catId)
+group   by v.wing_id,v.wing_name,v.division_id,v.division_name
+order   by v.wing_id,v.division_id

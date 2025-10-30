@@ -1,0 +1,81 @@
+Select  vta.WING_NAME wingName,
+        vta.wing_id wingId,
+        vta.DIVISION_NAME divisionName,
+        vta.division_id divisionId,
+        sum(case when srdt.product_id in (4,5) then srdt.quantity else 0 end)msbTarget,
+        NVL(sum(case when vsp.product_id in (4,5) then vsp.quantity else 0 end),0) msbSale,
+        NVL(sum(case when vsp.product_id in (4,5) then vsp.memo else 0 end),0) msbMemo,
+        sum(case when srdt.product_id in (22,23) then srdt.quantity else 0 end) bdTarget,
+        NVL(sum(case when vsp.product_id in (22,23) then vsp.quantity else 0 end),0) bdSale,
+        NVL(sum(case when vsp.product_id in (22,23) then vsp.memo else 0 end),0) bdMemo,
+        sum(case when srdt.product_id in (1,2,11,12,13,14) then srdt.quantity else 0 end) rallyTarget,
+        NVL(sum(case when vsp.product_id in (1,2,11,12,13,14) then vsp.quantity else 0 end),0) rallySale,
+        NVL(sum(case when vsp.product_id in (1,2,11,12,13,14) then vsp.memo else 0 end),0) rallyMemo,
+        sum(case when srdt.product_id in (16,17,18,19,20,21) then srdt.quantity else 0 end) smTarget,
+        NVL(sum(case when vsp.product_id in (16,17,18,19,20,21) then vsp.quantity else 0 end),0) smSale,
+        NVL(sum(case when vsp.product_id in (16,17,18,19,20,21) then vsp.memo else 0 end),0) smMemo,
+        sum(case when srdt.product_id in (1,2,4,5,11,12,13,14,16,17,18,19,20,21,22,23) then srdt.quantity else 0 end)cigTarget,
+        NVL(sum(case when vsp.product_id in (1,2,4,5,11,12,13,14,16,17,18,19,20,21,22,23) then vsp.quantity else 0 end),0) cigSales,
+        NVL(sum(case when vsp.product_id in (1,2,4,5,11,12,13,14,16,17,18,19,20,21,22,23) then vsp.memo else 0 end),0) cigMemo,
+        sum(case when srdt.product_id in (7,15) then srdt.quantity else 0 end) sabTarget,
+        NVL(sum(case when vsp.product_id in (7,15) then vsp.quantity else 0 end),0) sabSale,
+        NVL(sum(case when vsp.product_id in (7,15) then vsp.memo else 0 end),0) sabMemo,
+        sum(case when srdt.product_id in (8) then srdt.quantity else 0 end) eabTarget,
+        NVL(sum(case when vsp.product_id in (8) then vsp.quantity else 0 end),0) eabSale,
+        NVL(sum(case when vsp.product_id in (8) then vsp.memo else 0 end),0) eabMemo,
+        sum(case when srdt.product_id in (7,8,15) then srdt.quantity else 0 end)bidiTarget,
+        NVL(sum(case when vsp.product_id in (7,8,15) then vsp.quantity else 0 end),0) bidiSales,
+        NVL(sum(case when vsp.product_id in (7,8,15) then vsp.memo else 0 end),0) bidiMemo,
+        sum(case when srdt.product_id in (9) then srdt.quantity else 0 end) flameTarget,
+        NVL(sum(case when vsp.product_id in (9) then vsp.quantity else 0 end),0) flameSale,
+        NVL(sum(case when vsp.product_id in (9) then vsp.memo else 0 end),0) flameMemo,
+        sum(case when srdt.product_id in (10) then srdt.quantity else 0 end) salmonTarget,
+        NVL(sum(case when vsp.product_id in (10) then vsp.quantity else 0 end),0) salmonSale,
+        NVL(sum(case when vsp.product_id in (10) then vsp.memo else 0 end),0) salmonMemo,
+        sum(case when srdt.product_id in (9,10) then srdt.quantity else 0 end)matchTarget,
+        NVL(sum(case when vsp.product_id in (9,10) then vsp.quantity else 0 end),0) matchSales,
+        NVL(sum(case when vsp.product_id in (9,10) then vsp.memo else 0 end),0) matchMemo,
+        sum(case when srdt.product_id in (24) then srdt.quantity else 0 end) asterTarget,
+        NVL(sum(case when vsp.product_id in (24) then vsp.quantity else 0 end),0) asterSale,
+        NVL(sum(case when vsp.product_id in (24) then vsp.memo else 0 end),0) asterMemo,
+        NVL(MAX(totalMemo),0) totalMemo
+From    
+(
+SELECT
+        division_id,
+        route_id,
+        product_id
+FROM    appsm.v_teritory_all
+CROSS   JOIN appsm.product
+
+) p
+LEFT    JOIN (select  ct.teritory_id route_id,ii.product_id,sum(ii.quantity)quantity,count(distinct im.inv_no) memo
+            from    appsm.consumer_teritory ct
+            JOIN    appsm.invoice_main PARTITION (MAR_24) im ON ct.consumer_id=im.consumer_id
+            JOIN    appsm.invoice_items PARTITION (MAR_24) ii ON im.inv_no=ii.inv_no
+            where   to_char (im.txn_dt,'dd-mm-yyyy')=:targetDate
+            and     im.inv_type='I'
+            and     ii.quantity > 0
+            group   by ct.teritory_id ,ii.product_id) vsp
+        ON p.route_id = vsp.route_id
+        AND p.product_id = vsp.product_id
+LEFT    JOIN (select * from appsm.sales_rep_daily_target PARTITION (MAR_24) where to_char(day_name,'dd-mm-yyyy')=:targetDate) srdt
+        ON p.route_id=srdt.route_id
+        and p.product_id=srdt.product_id
+JOIN    appsm.v_teritory_all vta
+        ON p.route_id=vta.route_id
+LEFT    JOIN (select vta.division_id,count(distinct im.inv_no) totalMemo
+        from    appsm.v_teritory_all vta
+        JOIN    appsm.consumer_teritory ct ON vta.route_id=ct.teritory_id
+        JOIN    appsm.invoice_main PARTITION (MAR_24) im ON ct.consumer_id=im.consumer_id
+        JOIN    appsm.invoice_items PARTITION (MAR_24) ii ON im.inv_no=ii.inv_no
+        where   to_char (im.txn_dt,'dd-mm-yyyy')=:targetDate
+        and     im.inv_type='I'
+        and     ii.quantity > 0
+        group   by vta.division_id
+        ) tm
+        ON p.division_id=tm.division_id
+where   vta.WING_ID = ANY(1)
+AND     vta.DIVISION_ID = ANY(22)
+GROUP   BY vta.WING_NAME ,vta.wing_id,vta.DIVISION_NAME ,vta.division_id
+ORDER   by vta.wing_id,vta.division_id

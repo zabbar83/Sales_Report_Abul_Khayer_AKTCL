@@ -1,0 +1,43 @@
+--INSERT  INTO CONSUMER_BASE_SALES
+select  c.id CONSUMER_ID,
+        ct.teritory_id ROUTE_ID,
+        ii.product_id PRODUCT_ID,
+        SUM(ii.quantity) PRODUCT_SALES_QUANTITY,
+        COUNT(DISTINCT im.inv_no) PRODUCT_MEMO_COUNT,
+        case when ars.astha_retailer_id is null then 'R' else 'A' end RETAILER_TYPE,
+        TO_CHAR(im.txn_dt,'yyyymm') TARGET_MONTH,
+        SYSDATE LAST_UPDATE_TIME,
+        597 LAST_UPDATED_BY,
+        max(tmm.total_memo) TOTAL_MEMO_COUNT,
+        MAX(srt.visit_frequency) VISIT_FREQUENCY
+FROM    consumer c
+JOIN    consumer_teritory ct on ct.consumer_id=c.id
+JOIN    sales_rep_teritory srt
+        ON ct.teritory_id = srt.teritory_id
+JOIN    invoice_main im ON c.id=im.consumer_id
+        AND TO_CHAR(im.txn_dt,'MON-yy') = TO_CHAR(TRUNC(ADD_MONTHS(SYSDATE,-1),'MONTH'), 'MON-yy')
+        and im.inv_type='I'
+JOIN    invoice_items ii ON im.inv_no=ii.inv_no
+        and ii.quantity > 0
+LEFT    JOIN astha_retailer ar on c.id=ar.consumer_id
+LEFT    JOIN
+            (
+            SELECT
+                    DISTINCT astha_retailer_id
+            FROM    appsm.astha_retailer_quarters arq, appsm.astha_year_quarter ayq
+            where   arq.quarter_id = ayq.id
+            and     arq.active_status = 1
+            AND     LAST_DAY(ADD_MONTHS(TRUNC(SYSDATE,'MM'),-1)) BETWEEN ayq.START_DATE AND ayq.END_DATE
+            ) ars
+        ON ar.id=ars.astha_retailer_id
+join    (select  consumer_id,COUNT(DISTINCT im.inv_no) total_memo
+        from    invoice_main im 
+        JOIN    invoice_items ii ON im.inv_no=ii.inv_no
+        where   TO_CHAR(im.txn_dt,'MON-yy') = TO_CHAR(TRUNC(ADD_MONTHS(SYSDATE,-1),'MONTH'), 'MON-yy')
+        and     im.inv_type='I'
+        and     ii.quantity > 0
+        group   by consumer_id
+        ) tmm
+        on c.id=tmm.consumer_id
+GROUP   BY c.id, ct.teritory_id,ii.product_id,TO_CHAR(im.txn_dt, 'yyyymm'),ars.astha_retailer_id
+;

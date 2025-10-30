@@ -1,0 +1,205 @@
+Select  
+        vta.wing_id wingId,
+        vta.wing_name wingName,
+        vta.division_id divisionId,
+        vta.division_name divisionName,
+        vta.teritory_id teritoryId,
+        vta.teritory_name teritoryName,
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        sr.sales_rep_id srId,
+        sr.sales_rep_name srName,
+        count(distinct vta.route_id) routeCount,
+        
+        NVL(sum(mariseSale),0) mariseSale,
+        NVL(sum(mariseMemo),0) mariseMemo,
+        case when NVL(sum(mariseMemo),0) >0 then NVL(sum(mariseSale),0) / NVL(sum(mariseMemo),0) else 0 end msbDropSize,
+        NVL(sum(mariseGoldSale),0) mariseGoldSale,
+        NVL(sum(mariseGoldMemo),0) mariseGoldMemo,
+        case when NVL(sum(mariseGoldMemo),0) >0 then NVL(sum(mariseGoldSale),0) / NVL(sum(mariseGoldMemo),0) else 0 end msbGoldDropSize,
+        NVL(sum(mariseTotalSale),0) mariseTotalSale,
+        NVL(sum(mariseTotalMemo),0) mariseTotalMemo,
+        case when NVL(sum(mariseTotalMemo),0) >0 then NVL(sum(mariseTotalSale),0) / NVL(sum(mariseTotalMemo),0) else 0 end msbTotalDropSize,
+        NVL(sum(smSale),0) smSale,
+        NVL(sum(smMemo),0) smMemo,
+        case when NVL(sum(smMemo),0) >0 then NVL(sum(smSale),0) / NVL(sum(smMemo),0) else 0 end smDropSize,
+        NVL(sum(bddfSale),0) bddfSale,
+        NVL(sum(bddfMemo),0) bddfMemo,
+        case when NVL(sum(bddfMemo),0) >0 then NVL(sum(bddfSale),0) / NVL(sum(bddfMemo),0) else 0 end bddfDropSize,
+        NVL(sum(bdfcSale),0) bdfcSale,
+        NVL(sum(bdfcMemo),0) bdfcMemo,
+        case when NVL(sum(bdfcMemo),0) >0 then NVL(sum(bdfcSale),0) / NVL(sum(bdfcMemo),0) else 0 end bdfcDropSize,
+        NVL(sum(bdadSale),0) bdadSale,
+        NVL(sum(bdadMemo),0) bdadMemo,
+        case when NVL(sum(bdadMemo),0) >0 then NVL(sum(bdadSale),0) / NVL(sum(bdadMemo),0) else 0 end bdadDropSize,
+        NVL(sum(bdSale),0) bdSale,
+        NVL(sum(bdMemo),0) bdMemo,
+        case when NVL(sum(bdMemo),0) >0 then NVL(sum(bdSale),0) / NVL(sum(bdMemo),0) else 0 end bdDropSize,
+        NVL(sum(originalSale),0) originalSale,
+        NVL(sum(originalMemo),0) originalMemo,
+        case when NVL(sum(originalMemo),0) >0 then NVL(sum(originalSale),0) / NVL(sum(originalMemo),0) else 0 end originalDropSize,
+        NVL(sum(appleSale),0) appleSale,
+        NVL(sum(appleMemo),0) appleMemo,
+        case when NVL(sum(appleMemo),0) >0 then NVL(sum(appleSale),0) / NVL(sum(appleMemo),0) else 0 end appleDropSize,
+        NVL(sum(arisSale),0) arisSale,
+        NVL(sum(arisMemo),0) arisMemo,
+        case when NVL(sum(arisMemo),0) >0 then NVL(sum(arisSale),0) / NVL(sum(arisMemo),0) else 0 end arisDropSize,
+        NVL(sum(sfmSale),0) sfmSale,
+        NVL(sum(sfmMemo),0) sfmMemo,
+        case when NVL(sum(sfmMemo),0) >0 then NVL(sum(sfmSale),0) / NVL(sum(sfmMemo),0) else 0 end sfmDropSize,
+        NVL(sum(ssiSale),0) ssiSale,
+        NVL(sum(ssiMemo),0) ssiMemo,
+        case when NVL(sum(ssiMemo),0) >0 then NVL(sum(ssiSale),0) / NVL(sum(ssiMemo),0) else 0 end ssiDropSize,
+        NVL(sum(sstSale),0) sstSale,
+        NVL(sum(sstMemo),0) sstMemo,
+        case when NVL(sum(sstMemo),0) >0 then NVL(sum(sstSale),0) / NVL(sum(sstMemo),0) else 0 end sstDropSize,
+        NVL(sum(supremeSale),0) supremeSale,
+        NVL(sum(supremeMemo),0) supremeMemo,
+        case when NVL(sum(supremeMemo),0) >0 then NVL(sum(supremeSale),0) / NVL(sum(supremeMemo),0) else 0 end supremeDropSize,
+        NVL(sum(cigSale),0) cigSale,
+        NVL(sum(cigMemo),0) cigMemo,
+        case when NVL(sum(cigMemo),0) >0 then NVL(sum(cigSale),0) / NVL(sum(cigMemo),0) else 0 end cigDropSize,
+        
+        NVL(sum(sabSale),0) sabSale,
+        NVL(sum(sabMemo),0) sabMemo,
+        case when NVL(sum(sabMemo),0) >0 then NVL(sum(sabSale),0) / NVL(sum(sabMemo),0) else 0 end sabDropSize,
+        NVL(sum(eabSale),0) eabSale,
+        NVL(sum(eabMemo),0) eabMemo,
+        case when NVL(sum(eabMemo),0) >0 then NVL(sum(eabSale),0) / NVL(sum(eabMemo),0) else 0 end eabDropSize,
+        NVL(sum(bidiSale),0) bidiSale,
+        NVL(sum(bidiMemo),0) bidiMemo,
+        case when NVL(sum(bidiMemo),0) >0 then NVL(sum(bidiSale),0) / NVL(sum(bidiMemo),0) else 0 end didiDropSize,
+        
+        NVL(sum(fbSale),0) fbSale,
+        NVL(sum(fbMemo),0) fbMemo,
+        case when NVL(sum(fbMemo),0) >0 then NVL(sum(fbSale),0) / NVL(sum(fbMemo),0) else 0 end fbDropSize,
+        NVL(sum(salmonSale),0) salmonSale,
+        NVL(sum(salmonMemo),0) salmonMemo,
+        case when NVL(sum(salmonMemo),0) >0 then NVL(sum(salmonSale),0) / NVL(sum(salmonMemo),0) else 0 end salmonDropSize,
+        NVL(sum(matchSale),0) matchSale,
+        NVL(sum(matchMemo),0) matchMemo,
+        case when NVL(sum(matchMemo),0) >0 then NVL(sum(matchSale),0) / NVL(sum(matchMemo),0) else 0 end matchDropSize,
+        
+        NVL(sum(asterSale),0) asterSale,
+        NVL(sum(asterMemo),0) asterMemo,
+        case when NVL(sum(asterMemo),0) >0 then NVL(sum(asterSale),0) / NVL(sum(asterMemo),0) else 0 end asterDropSize,
+        NVL(sum(asterstSale),0) asterstSale,
+        NVL(sum(asterstMemo),0) asterstMemo,
+        case when NVL(sum(asterstMemo),0) >0 then NVL(sum(asterstSale),0) / NVL(sum(asterstMemo),0) else 0 end asterstDropSize,
+        NVL(sum(sparkSale),0) sparkSale,
+        NVL(sum(sparkMemo),0) sparkMemo,
+        case when NVL(sum(sparkMemo),0) >0 then NVL(sum(sparkSale),0) / NVL(sum(sparkMemo),0) else 0 end sparkDropSize,
+        NVL(sum(lighterSale),0) lighterSale,
+        NVL(sum(lighterMemo),0) lighterMemo,
+        case when NVL(sum(lighterMemo),0) >0 then NVL(sum(lighterSale),0) / NVL(sum(lighterMemo),0) else 0 end lighterDropSize,
+        
+        NVL(sum(sale_amount),0) saleAmount,
+        NVL(sum(totalMemo),0) totalMemo,
+        case when NVL(sum(totalMemo),0) >0 then NVL(sum(sale_amount),0) / NVL(sum(totalMemo),0) else 0 end totalDropSizeAmo
+FROM    appsm.v_teritory_all vta
+JOIN    appsm.sales_rep_teritory srt ON vta.route_id=srt.teritory_id
+JOIN    appsm.sales_rep sr ON srt.sales_rep_id=sr.id
+and     vta.route_name NOT LIKE 'TMA%'
+and     vta.route_name NOT LIKE 'PRIME%'
+and     vta.route_name NOT LIKE 'PRISON%'
+and     vta.route_name NOT LIKE 'SALES_MARKETING%'
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+and     sr.sales_rep_id like :srId || '%'
+LEFT    JOIN (select  ct.teritory_id route_id,count(distinct im.inv_no) totalMemo,
+                        sum(ii.total_amount) - NVL(sum(dgp.discount_amount),0) sale_amount,
+                        sum(case when p.product_id IN (4,5) then ii.quantity else 0 end) mariseSale,
+                        count(distinct (case when p.product_id IN (4,5) then im.inv_no else null end)) mariseMemo,
+                        
+                        sum(case when p.product_id IN (30,31) then ii.quantity else 0 end) mariseGoldSale,
+                        count(distinct (case when p.product_id IN (30,31) then im.inv_no else null end)) mariseGoldMemo,
+                        
+                        sum(case when p.product_id IN (4,5,30,31) then ii.quantity else 0 end) mariseTotalSale,
+                        count(distinct (case when p.product_id IN (4,5,30,31) then im.inv_no else null end)) mariseTotalMemo,
+                        
+                        sum(case when p.product_id IN (7,15) then ii.quantity else 0 end) sabSale,
+                        count(distinct (case when p.product_id IN (7,15) then im.inv_no else null end)) sabMemo,
+                        
+                        sum(case when p.product_id IN (8) then ii.quantity else 0 end) eabSale,
+                        count(distinct (case when p.product_id IN (8) then im.inv_no else null end)) eabMemo,
+                        
+                        sum(case when p.product_id IN (9) then ii.quantity else 0 end) fbSale,
+                        count(distinct (case when p.product_id IN (9) then im.inv_no else null end)) fbMemo,
+                        
+                        sum(case when p.product_id IN (10) then ii.quantity else 0 end) salmonSale,
+                        count(distinct (case when p.product_id IN (10) then im.inv_no else null end)) salmonMemo,
+                        
+                        sum(case when p.product_id IN (16,17) then ii.quantity else 0 end) smSale,
+                        count(distinct (case when p.product_id IN (16,17) then im.inv_no else null end)) smMemo,
+                        
+                        sum(case when p.product_id IN (22,23) then ii.quantity else 0 end) bddfSale,
+                        count(distinct (case when p.product_id IN (22,23) then im.inv_no else null end)) bddfMemo,
+                        
+                        sum(case when p.product_id IN (24) then ii.quantity else 0 end) asterSale,
+                        count(distinct (case when p.product_id IN (24) then im.inv_no else null end)) asterMemo,
+                        
+                        sum(case when p.product_id IN (25,26) then ii.quantity else 0 end) bdfcSale,
+                        count(distinct (case when p.product_id IN (25,26) then im.inv_no else null end)) bdfcMemo,
+                        
+                        sum(case when p.product_id IN (28,29) then ii.quantity else 0 end) bdadSale,
+                        count(distinct (case when p.product_id IN (28,29) then im.inv_no else null end)) bdadMemo,
+                        
+                        sum(case when p.product_id IN (22,23,25,26,28,29) then ii.quantity else 0 end) bdSale,
+                        count(distinct (case when p.product_id IN (22,23,25,26,28,29) then im.inv_no else null end)) bdMemo,
+                        
+                        sum(case when p.product_id IN (32) then ii.quantity else 0 end) originalSale,
+                        count(distinct (case when p.product_id IN (32) then im.inv_no else null end)) originalMemo,
+                        
+                        sum(case when p.product_id IN (33) then ii.quantity else 0 end) appleSale,
+                        count(distinct (case when p.product_id IN (33) then im.inv_no else null end)) appleMemo,
+                        
+                        sum(case when p.product_id IN (32,33) then ii.quantity else 0 end) arisSale,
+                        count(distinct (case when p.product_id IN (32,33) then im.inv_no else null end)) arisMemo,
+                        
+                        sum(case when p.product_id IN (34,35) then ii.quantity else 0 end) sfmSale,
+                        count(distinct (case when p.product_id IN (34,35) then im.inv_no else null end)) sfmMemo,
+                        
+                        sum(case when p.product_id IN (37,38) then ii.quantity else 0 end) ssiSale,
+                        count(distinct (case when p.product_id IN (37,38) then im.inv_no else null end)) ssiMemo,
+                        
+                        sum(case when p.product_id IN (39,40) then ii.quantity else 0 end) sstSale,
+                        count(distinct (case when p.product_id IN (39,40) then im.inv_no else null end)) sstMemo,
+                        
+                        sum(case when p.product_id IN (34,35,37,38,39,40) then ii.quantity else 0 end) supremeSale,
+                        count(distinct (case when p.product_id IN (34,35,37,38,39,40) then im.inv_no else null end)) supremeMemo,
+                        
+                        sum(case when p.product_id IN (27) then ii.quantity else 0 end) asterstSale,
+                        count(distinct (case when p.product_id IN (27) then im.inv_no else null end)) asterstMemo,
+                        
+                        sum(case when p.product_id IN (36) then ii.quantity else 0 end) sparkSale,
+                        count(distinct (case when p.product_id IN (36) then im.inv_no else null end)) sparkMemo,
+                        
+                        sum(case when p.product_id IN (4,5,16,17,22,23,25,26,28,29,30,31,32,33,34,35,37,38,39,40) then ii.quantity else 0 end) cigSale,
+                        count(distinct (case when p.product_id IN (4,5,16,17,22,23,25,26,28,29,30,31,32,33,34,35,37,38,39,40) then im.inv_no else null end)) cigMemo,
+                        
+                        sum(case when p.product_id IN (7,8,15) then ii.quantity else 0 end) bidiSale,
+                        count(distinct (case when p.product_id IN (7,8,15) then im.inv_no else null end)) bidiMemo,
+                        
+                        sum(case when p.product_id IN (9,10) then ii.quantity else 0 end) matchSale,
+                        count(distinct (case when p.product_id IN (9,10) then im.inv_no else null end)) matchMemo,
+                        
+                        sum(case when p.product_id IN (24,27,36) then ii.quantity else 0 end) lighterSale,
+                        count(distinct (case when p.product_id IN (24,27,36) then im.inv_no else null end)) lighterMemo
+                from    consumer_teritory ct 
+                JOIN    invoice_main im on ct.consumer_id=im.consumer_id
+                and     im.txn_dt between to_char(to_date(:fromDate,'DD-MM-YYYY'),'DD-MON-YY') || ' 12.00.00.000000000 AM' 
+                                       AND to_char(to_date(:toDate,'DD-MM-YYYY'),'DD-MON-YY') || ' 11.59.59.999999999 PM'
+                and     im.inv_type='I'
+                JOIN    invoice_items ii on im.inv_no=ii.inv_no
+                and     ii.quantity > 0
+                JOIN    product p on ii.product_id=p.product_id
+                AND     p.product_cat_id IN(101,102,103,104)
+                LEFT    JOIN discount_given_policy_product dgp on ii.inv_no=dgp.inv_no and p.product_id=dgp.product_id
+                group   by ct.teritory_id
+             ) sl ON vta.route_id=sl.route_id
+GROUP   by vta.wing_id,vta.wing_name,vta.division_id,vta.division_name,vta.teritory_id,
+        vta.teritory_name,vta.zone_id,vta.zone_name,sr.sales_rep_id,
+        sr.sales_rep_name
+ORDER   by vta.wing_id,vta.division_id,vta.teritory_id,vta.zone_id,sr.sales_rep_id

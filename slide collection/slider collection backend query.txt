@@ -1,0 +1,20 @@
+select  v.division_name divisionName,
+        v.teritory_name teritoryName,
+        v.route_name routeName,
+        sr.sales_rep_id salesRepId,
+        sr.sales_rep_name salesRepName,
+        gim.inv_no invNo,
+        gim.add_date addDate,
+        to_char(sc.COLLECTION_DATE,'dd-mm-yyyy')collectionDate,
+        sum(sc.QUANTITY) totalSlide
+from    appsm.gift_invoice_main gim
+JOIN    appsm.gift_invoice_items gii on gim.inv_no=gii.inv_no
+JOIN    appsm.slider_collection sc on gim.inv_no=sc.id
+JOIN    appsm.consumer_teritory ct on gim.consumer_id=ct.consumer_id
+JOIN    appsm.consumer c on ct.consumer_id=c.id and type='0'
+JOIN    appsm.v_teritory_all v on ct.teritory_id=v.route_id
+JOIN    appsm.sales_rep sr on gim.sales_rep_id=sr.id
+where   v.teritory_id=:teritoryId
+GROUP   by v.division_name,v.teritory_name,v.route_name,sr.sales_rep_id,sr.sales_rep_name,
+        gim.inv_no,gim.add_date,to_char(sc.COLLECTION_DATE,'dd-mm-yyyy')
+ORDER   by gim.add_date desc;

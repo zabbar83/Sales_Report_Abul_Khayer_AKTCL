@@ -1,0 +1,22 @@
+
+  CREATE OR REPLACE EDITIONABLE VIEW V_SR_DAILY_SALES_QUANTITY (SALES_REP_ID, DD, ROUTE_ID, CIG_SALE, CIG_MEMO, BIDI_SALE, BIDI_MEMO, MATCH_SALE, MATCH_MEMO,LIGHTER_SALE,LIGHTER_MEMO, MEMO) AS WITH SR_Wise_memo AS (SELECT sales_rep_id,to_char(txn_dt,'dd-mm-yyyy') dd,vi.route_id, count(distinct inv_no) memo 
+		FROM appsm.v_sales_rep_inv_prod vi 
+		GROUP BY sales_rep_id,to_char(txn_dt,'dd-mm-yyyy'),vi.route_id)
+SELECT sales_rep_id, dd, route_id, sum(cig_sale) cig_sale, sum(cig_memo) cig_memo, sum(bidi_sale) bidi_sale, 
+sum(bidi_memo) bidi_memo, sum(match_sale) match_sale, sum(match_memo) match_memo,sum(lighter_sale)lighter_sale,sum(lighter_memo)lighter_memo, memo from(
+select vi.sales_rep_id,to_char(txn_dt,'dd-mm-yyyy') dd,vi.route_id, m.memo,
+sum(case when p.product_cat_id=101 then vi.quantity else 0 end ) cig_sale,
+case when p.product_cat_id=101 then count(DISTINCT vi.INV_NO) else 0 end cig_memo,
+sum(case when p.product_cat_id=102 then vi.quantity else 0 end ) bidi_sale,
+case when p.product_cat_id=102 then count(DISTINCT vi.INV_NO) else 0 end  bidi_memo,
+sum(case when p.product_cat_id=103 then vi.quantity else 0 end ) match_sale,
+case when p.product_cat_id=103 then count(DISTINCT vi.INV_NO) else 0 end match_memo,
+sum(case when p.product_cat_id=104 then vi.quantity else 0 end ) lighter_sale,
+case when p.product_cat_id=104 then count(DISTINCT vi.INV_NO) else 0 end lighter_memo
+from product p 
+JOIN v_sales_rep_inv_prod vi ON p.product_id=vi.product_id 
+JOIN SR_Wise_memo m ON m.sales_rep_id = vi.sales_rep_id AND m.route_id = vi.route_id AND m.dd = to_char(txn_dt,'dd-mm-yyyy')
+group by vi.sales_rep_id,to_char(txn_dt,'dd-mm-yyyy'),vi.route_id, p.product_cat_id, m.memo)
+group BY sales_rep_id, dd, route_id, memo
+order by sales_rep_id, dd
+;

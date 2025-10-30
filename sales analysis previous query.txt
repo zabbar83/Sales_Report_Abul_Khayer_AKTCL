@@ -1,0 +1,68 @@
+SELECT  t1.WING_NAME as wing_name,
+        t1.DIVISION_NAME as division_name,
+        t1.teritory_id as TERITORY_ID,
+        t1.teritory_name as TERITORY_NAME,
+        t1.zone_id as ZONE_ID,
+        t1.zone_name as ZONE_NAME,
+        t1.route_id as ROUTE_ID,
+        t1.route_name as ROUTE_NAME,
+        t1.sales_rep_id as SALES_REP_ID,
+        t1.outlet_no as OUTLET_NO,
+        t1.visit_frequency as VISIT_FREQUENCY,
+        t1.monthly_cig_target MONTHLY_CIG_TARGET,
+        t1.monthly_bidi_target MONTHLY_BIDI_TARGET,
+        t1.monthly_match_target MONTHLY_MATCH_TARGET,
+sum(case when v_sr_inv.product_cat_id=101  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay LAST_MONTHLY_CIG_SALE,
+sum(case when v_sr_inv.product_cat_id=102  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay LAST_MONTHLY_BIDI_SALE,
+sum(case when v_sr_inv.product_cat_id=103  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay LAST_MONTHLY_MATCH_SALE,
+sum(case when v_sr_inv.product_cat_id=101 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed MONTHLY_CIG_SALE,
+sum(case when v_sr_inv.product_cat_id=102 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed MONTHLY_BIDI_SALE,
+sum(case when v_sr_inv.product_cat_id=103 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed MONTHLY_MATCH_SALE,
+(case when (sum(case when appsm.v_sr_inv.product_cat_id=101 and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )>0 then
+    (
+    ((sum(case when v_sr_inv.product_cat_id=101 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed) -
+    (sum(case when v_sr_inv.product_cat_id=101  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay ))/
+    (sum(case when v_sr_inv.product_cat_id=101  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )
+    )
+else 0 end) CIG_GROTH_PERC,
+(case when (sum(case when v_sr_inv.product_cat_id=102  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )>0 then
+    (
+    ((sum(case when v_sr_inv.product_cat_id=102 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed) -
+    (sum(case when v_sr_inv.product_cat_id=102  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay ))/
+    (sum(case when v_sr_inv.product_cat_id=102  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )
+    )
+else 0 end) BIDI_GROTH_PERC,
+(case when (sum(case when v_sr_inv.product_cat_id=103  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )>0 then
+    (
+    ((sum(case when v_sr_inv.product_cat_id=103 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:workingDayPassed) -
+    (sum(case when v_sr_inv.product_cat_id=103  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay ))/
+    (sum(case when v_sr_inv.product_cat_id=103  and to_char(v_sr_inv.txn_dt,'mm-yyyy')=to_char(ADD_MONTHS(to_date(:monthName,'mm-yyyy'),-1),'mm-yyyy') then v_sr_inv.quantity else 0 end )/:lastMonthWorkingDay )
+    )
+else 0 end) MATCH_GROTH_PERC,
+round(sum(case when v_sr_inv.product_cat_id=101 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )* :totalWorkingDay /  :workingDayPassed ,0) PROJECTION_CIG_SALE,
+round(sum(case when v_sr_inv.product_cat_id=102 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )* :totalWorkingDay /  :workingDayPassed ,0) PROJECTION_BIDI_SALE,
+round(sum(case when v_sr_inv.product_cat_id=103 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )* :totalWorkingDay /  :workingDayPassed ,0) PROJECTION_MATCH_SALE,
+ (case when t1.monthly_cig_target>0  then round(sum(case when v_sr_inv.product_cat_id=101 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )*:totalWorkingDay /  :workingDayPassed,0)/t1.monthly_cig_target else 0 end) ACHIEVEMENT_CIG_SALE,
+ (case when t1.monthly_bidi_target>0  then round(sum(case when v_sr_inv.product_cat_id=102 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )*:totalWorkingDay /  :workingDayPassed,0)/t1.monthly_bidi_target else 0 end) ACHIEVEMENT_BIDI_SALE,
+ (case when t1.monthly_match_target>0  then round(sum(case when v_sr_inv.product_cat_id=103 and to_char(v_sr_inv.txn_dt,'mm-yyyy')= to_char(to_date(:monthName,'mm-yyyy'),'mm-yyyy') then v_sr_inv.quantity else 0 end )*:totalWorkingDay /  :workingDayPassed,0)/t1.monthly_match_target else 0 end) ACHIEVEMENT_MATCH_SALE
+
+from (  SELECT vta.WING_NAME, vta.DIVISION_NAME, v_srs.teritory_name,v_srs.teritory_id,v_srs.zone_id,v_srs.zone_name,v_srs.route_id,v_srs.route_name,v_srs.sales_rep_id,v_srs.outlet_no,v_srs.visit_frequency,
+		sum(case when v_pst.product_cat_id=101 and  target_month = to_char(to_date(:monthName,'mm-yyyy'),'dd-MON-yy')  then v_pst.target_quantity else 0 end ) monthly_cig_target,
+		sum(case when v_pst.product_cat_id=102 and  target_month = to_char(to_date(:monthName,'mm-yyyy'),'dd-MON-yy')  then v_pst.target_quantity else 0 end ) monthly_bidi_target,
+		sum(case when v_pst.product_cat_id=103 and  target_month = to_char(to_date(:monthName,'mm-yyyy'),'dd-MON-yy')  then v_pst.target_quantity else 0 end ) monthly_match_target
+		from appsm.V_ROUTE_WISE_SALES_REP_OUTLET v_srs
+		left join appsm.v_prod_cat_sr_rt_wise_mt_tgt v_pst on v_srs.route_id=v_pst.route_id
+		LEFT JOIN appsm.V_TERITORY_ALL vta ON v_srs.ROUTE_ID =  vta.ROUTE_ID
+		where vta.TERITORY_ID IN(select id from appsm.teritory where id = :teritoryId or parent_id in
+            				(select id from appsm.teritory where  id = :teritoryId or parent_id in
+            				 (select id from appsm.teritory where  id = :teritoryId or parent_id= :teritoryId)))
+		group by vta.WING_NAME, vta.DIVISION_NAME, v_srs.teritory_name,v_srs.teritory_id,v_srs.zone_id,v_srs.zone_name,
+		v_srs.route_id,v_srs.route_name,v_srs.sales_rep_id,v_srs.outlet_no,v_srs.visit_frequency
+        ) t1
+left outer join  appsm.v_sales_rep_inv_prod_cat v_sr_inv ON t1.sales_rep_id= v_sr_inv.sales_rep_id and t1.route_id=v_sr_inv.route_id
+LEFT JOIN appsm.V_TERITORY_ALL vta ON v_sr_inv.ROUTE_ID =  vta.ROUTE_ID
+where vta.TERITORY_ID IN (select id from appsm.teritory where id = :teritoryId or parent_id in
+            				(select id from appsm.teritory where  id = :teritoryId or parent_id in
+            				 (select id from appsm.teritory where  id = :teritoryId or parent_id= :teritoryId)))
+group BY t1.WING_NAME, t1.DIVISION_NAME, t1.teritory_id,t1.teritory_name,t1.zone_id,t1.zone_name,t1.route_id,t1.route_name,t1.sales_rep_id,t1.outlet_no,t1.visit_frequency,t1.monthly_cig_target , t1.monthly_bidi_target , t1.monthly_match_target
+order by t1.teritory_id,t1.zone_id,t1.route_id

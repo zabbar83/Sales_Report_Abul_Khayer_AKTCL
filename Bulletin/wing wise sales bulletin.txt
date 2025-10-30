@@ -1,0 +1,22 @@
+SELECT WING_NAME wingName, sum(cig_sale) cigSale,
+sum(cig_memo) cigMemo,
+sum(bidi_sale) bidiSale, sum(bidi_memo) bidiMemo,sum(match_sale) matchSale, sum(match_memo) matchMemo,
+sum(lighter_sale) lighterSale,sum(lighter_memo) lighterMemo,
+sum(cig_target) cigTarget,
+sum(bidi_target) bidiTarget, sum(match_target) matchTarget, sum(lighter_target) lighterTarget,
+(case WHEN sum(cig_target)>0 then sum(cig_sale)/sum(cig_target) ELSE 0 END) cigAchivement,
+(case WHEN sum(bidi_target)>0 then sum(bidi_sale)/sum(bidi_target) ELSE 0 END) bidiAchivement ,
+(case WHEN sum(match_target)>0 then sum(match_sale)/sum(match_target) ELSE 0 END) matchAchivement,
+(case WHEN sum(lighter_target)>0 then sum(lighter_sale)/sum(lighter_target) ELSE 0 END) lighterAchivement,sum(memo) memo
+from(
+SELECT vta.WING_NAME, vta.DIVISION_NAME, vta.TERITORY_NAME teritory_name, vta.wing_id, vta.division_id, vta.teritory_id, vta.ZONE_NAME zone_name,
+vta.ROUTE_NAME route_name, vta.ROUTE_ID,v.cig_sale,v.cig_memo,v.bidi_sale,v.bidi_memo,v.match_sale,v.match_memo,v.memo,
+v.lighter_sale,v.lighter_memo,vst.cig_target,
+vst.bidi_target,vst.match_target,vst.lighter_target
+from appsm.v_sr_daily_sales_quantity_v2 v
+JOIN appsm.v_sales_rep_route_wise_tar_v2 vst ON v.dd=vst.dd and v.sales_rep_id=vst.sales_rep_id
+JOIN APPSM.V_TERITORY_ALL vta ON vst.route_id = vta.ROUTE_ID 
+where v.dd= '04-03-2024'
+AND vta.WING_ID = ANY(1)
+) GROUP BY wing_id, WING_NAME
+order by wing_id

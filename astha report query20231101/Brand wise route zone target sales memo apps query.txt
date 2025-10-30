@@ -1,0 +1,72 @@
+
+
+select distinct p1.product_cat_id as productCatId,
+            p1.product_desc as productDesc,
+            NVL(t.targetQuantity,0) targetQuantity,
+            NVL(s.salesQuantity,0) salesQuantity,
+            NVL(ct.memo_target,0) memoTarget,
+            NVL(s.memoQuantity,0) memoQuantity
+            from    (select distinct product_cat_id,product_desc from appsm.product
+             where is_active=1
+               and PRODUCT.PRODUCT_DESC in ('Marise', 'Special Abul Bidi', 'Existing Abul Bidi/ 42 No. Abul Bidi',
+                                            'Flame Box', 'Salmon', 'Sunmoon', 'BD', 'Aster')) p1
+                LEFT    JOIN (SELECT
+                                  p.product_cat_id,
+                                  p.product_desc,
+                                  sum(ii.quantity) salesQuantity,
+                                  count(distinct im.inv_no) memoQuantity
+                              FROM    appsm.ASTHA_RETAILER ar
+                                          JOIN    appsm.astha_retailer_quarters ars ON ar.id=ars.astha_retailer_id and ars.ACTIVE_STATUS = 1
+                                          join    appsm.astha_year_quarter ayq ON ayq.id=ars.quarter_id
+                                  and     ars.quarter_id=:quarterId
+                                          JOIN    appsm.consumer_teritory ct ON ct.consumer_id=ar.consumer_id
+                                          JOIN    appsm.v_teritory_all v ON v.route_id=ct.teritory_id
+                                  and     v.zone_id = :zoneId
+                                  and     v.route_id like :routeId || '%'
+                                          LEFT    JOIN (select * from appsm.ASTHA_OUTLET_WISE_INVOICE
+                                                        where ((:targetMonth is null) or to_char(txn_dt,'mm-yyyy')=:targetMonth )) im
+                                                       ON ct.CONSUMER_ID = im.CONSUMER_ID
+                                                           and     cast(im.txn_dt as date) between ayq.START_DATE and ayq.END_DATE
+                                          LEFT    JOIN appsm.ASTHA_OUTLET_WISE_INV_ITEMS ii
+                                                       ON im.INV_NO = ii.INV_NO
+                                                           AND     ii.QUANTITY > 0
+                                                           AND     im.INV_TYPE = 'I'
+                                          JOIN    appsm.product p
+                                                  ON ii.product_id=p.product_id
+                                                      and     p.is_active=1
+                              GROUP   BY p.product_cat_id,product_desc
+            ) s ON p1.product_cat_id=s.product_cat_id and p1.product_desc=s.product_desc
+                LEFT    JOIN
+            (SELECT
+                 p.product_cat_id,
+                 p.product_desc,
+                 sum(ast.quantity) targetQuantity
+             FROM    appsm.ASTHA_RETAILER ar
+                         JOIN    appsm.astha_retailer_quarters ars ON ar.id = ars.astha_retailer_id and ars.ACTIVE_STATUS = 1
+                 and     ars.quarter_id =:quarterId
+                         JOIN    appsm.consumer_teritory ct ON ct.consumer_id=ar.consumer_id
+                         JOIN    appsm.v_teritory_all v ON v.route_id=ct.teritory_id
+                 and     v.zone_id = :zoneId
+                 and     v.route_id like :routeId || '%'
+                         JOIN    appsm.ASTHA_SALES_TARGET ast
+                                 on ars.astha_retailer_id = ast.ASTHA_RETAILER_ID and ars.quarter_id = ast.astha_quarter_id
+                 and  ast.ASTHA_QUARTER_ID=:quarterId
+                         JOIN    appsm.ASTHA_YEAR_QUARTER ayq ON ast.ASTHA_QUARTER_ID = ayq.ID
+                         JOIN    appsm.product p ON ast.product_id=p.product_id
+                 and     p.is_active=1
+                 AND ( :targetMonth IS NULL OR UPPER(ast.MONTH) = TRIM(TO_CHAR(TO_DATE(:targetMonth, 'mm-yyyy'), 'MONTH')))
+             GROUP   BY p.product_cat_id,p.product_desc
+            )t ON p1.product_cat_id=t.product_cat_id and p1.product_desc=t.product_desc
+            LEFT    JOIN (select  p.product_cat_id,product_desc,sum(mt.memo_target) memo_target
+                from    (select * from appsm.ASTHA_SALES_REP_MEMO_TARGET at
+                            JOIN appsm.v_teritory_all v on at.route_id=v.route_id
+                        where at.astha_year_quarter_id = :quarterId
+                        and v.zone_id= :zoneId
+                        and (:routeId is null or v.route_id = :routeId)
+                        and (:targetMonth is null or (UPPER(at.MONTH) = trim(TO_CHAR(TO_date(:targetMonth,'mm-yyyy'),'MONTH'))))
+                        ) mt
+                JOIN    (select * from appsm.product where is_active=1)p
+                        ON mt.product_product_id=p.product_id
+                group   by p.product_cat_id,product_desc)ct
+        ON p1.product_cat_id=ct.product_cat_id and p1.product_desc=ct.product_desc
+            ORDER   BY p1.product_cat_id

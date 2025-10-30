@@ -1,0 +1,63 @@
+select  vta.wing_id wingId, vta.wing_name wingName, vta.division_id divisionId, 
+        vta.division_name divisionName, vta.teritory_id teritoryId,vtA.teritory_name teritoryName,
+        vta.zone_id zoneId,zone_name zoneName, count(vta.route_id) serviceRoute,
+        count(case when out.route_id is not null then out.route_id else null end) salesOutRoute,
+        count(case when ret.route_id is not null then ret.route_id else null end) salesReturnRoute
+from
+(select vta.wing_id, vta.wing_name, vta.division_id, 
+vta.division_name, vta.teritory_id,vtA.teritory_name,
+vta.zone_id, vta.zone_name, vta.route_id, vta.route_name
+from appsm.sales_rep_route_frequency f,  appsm.sales_rep sr ,
+appsm.v_teritory_all vta , appsm.sales_rep_teritory srt
+where vta.route_id=srt.TERITORY_ID
+and f.sales_rep_id=srt.sales_rep_id
+and srt.sales_rep_id=sr.id
+and f.VISIT_FREQ=6
+and vta.ZONE_name NOT like 'TMA%'
+AND vta.ZONE_name NOT like 'PRIME%'
+and vta.wing_id like :wingId || '%'
+and vta.division_id like :divisionId || '%'
+and vta.teritory_id like :teritoryId || '%'
+and vta.zone_id like :zoneId || '%'
+union all
+select vta.wing_id, vta.wing_name, vta.division_id, vta.division_name, vta.teritory_id,vtA.teritory_name,
+vta.zone_id, vta.zone_name, vta.route_id, vta.route_name
+from 
+appsm.v_teritory_all vta , appsm.sales_rep_ROUTE_VISIT_DAY V , appsm.sales_rep sr
+WHERE VTA.ROUTE_ID=V.ROUTE_ID
+and sr.id=v.sales_rep_id
+and TRIM(INITCAP(VISIT_DAY)) = TRIM(INITCAP(TO_CHAR(TO_DATE(:targetDate, 'DD-MM-YYYY'), 'Day')))
+and vta.ZONE_name NOT like 'TMA%'
+AND vta.ZONE_name NOT like 'PRIME%'
+and vta.wing_id like :wingId || '%'
+and vta.division_id like :divisionId || '%'
+and vta.teritory_id like :teritoryId || '%'
+and vta.zone_id like :zoneId || '%'
+)vta 
+LEFT JOIN (SELECT distinct sod.route_id
+            from appsm.distributor_sales_out_daily sod
+            JOIN appsm.v_teritory_all vta on sod.route_id=vta.route_id
+            join appsm.users_roles ur on ur.users_user_id=sod.add_user
+            join appsm.role r on ur.roles_id=r.id  
+            WHERE  to_char(target_date,'DD-MM-YYYY')=:targetDate
+            AND     R.ID=17
+            and     vta.wing_id like :wingId || '%'
+            and     vta.division_id like :divisionId || '%'
+            and     vta.teritory_id like :teritoryId || '%'
+            and     vta.zone_id like :zoneId || '%'
+            )out ON vta.route_id=out.route_id
+LEFT JOIN  (SELECT  distinct dpr.route_id
+from    appsm.distributor_PRODUCT_return dpr
+JOIN    appsm.v_teritory_all vta on dpr.route_id=vta.route_id
+join    appsm.users_roles ur on ur.users_user_id=dpr.add_user
+join    appsm.role r on ur.roles_id=r.id  
+WHERE   to_char(target_date,'DD-MM-YYYY')=:targetDate
+AND     R.ID=17
+and     vta.wing_id like :wingId || '%'
+and     vta.division_id like :divisionId || '%'
+and     vta.teritory_id like :teritoryId || '%'
+and     vta.zone_id like :zoneId || '%'
+        )ret ON vta.route_id=ret.route_id
+GROUP  by vta.wing_id, vta.wing_name, vta.division_id, 
+        vta.division_name, vta.teritory_id,vta.teritory_name,vta.zone_id,vta.zone_name
+ORDER  by vta.wing_id, vta.division_id, vta.teritory_id,vta.zone_id

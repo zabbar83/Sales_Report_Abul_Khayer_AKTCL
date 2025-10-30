@@ -1,0 +1,41 @@
+
+
+select  t.route_id,
+        t.total_working_day
+From    v_teritory_all v
+JOIN
+(
+SELECT
+        srt.teritory_id route_id,
+        count(*) total_working_day
+FROM    sales_rep_teritory srt
+JOIN    sales_rep_route_visit_day srrvd
+        ON srt.teritory_id = srrvd.route_id
+        AND srt.sales_rep_id = srrvd.sales_rep_id
+        AND srt.visit_frequency IN(2,3)
+JOIN
+        (SELECT TO_CHAR(TO_DATE(:targetMonth, 'YYYYMM') + (LEVEL - 1), 'DAY') AS day_name
+            FROM DUAL
+            CONNECT BY LEVEL <= TO_CHAR(LAST_DAY(TO_DATE(:targetMonth, 'YYYYMM')), 'DD')
+        ) dn
+        ON UPPER(TRIM(srrvd.visit_day)) = trim(dn.day_name)
+        AND trim(dn.day_name) != 'FRIDAY'
+GROUP   BY srt.sales_rep_id,srt.teritory_id,srt.visit_frequency
+
+UNION   ALL
+
+SELECT
+        srt.teritory_id route_id,
+        (SELECT
+                COUNT(*)
+        FROM
+        (SELECT TO_CHAR(TO_DATE(:targetMonth, 'YYYYMM') + (LEVEL - 1), 'DAY') AS day_name
+            FROM DUAL
+            CONNECT BY LEVEL <= TO_CHAR(LAST_DAY(TO_DATE(:targetMonth, 'YYYYMM')), 'DD')
+         )
+        WHERE   TRIM(day_name) != 'FRIDAY') total_working_day
+FROM    sales_rep_teritory srt
+WHERE   srt.visit_frequency = 6
+)t
+ON t.route_id=v.route_id
+where v.teritory_id=:teritoryId

@@ -1,0 +1,58 @@
+select
+        vta.zone_id zoneId,
+        vta.zone_name zoneName,
+        vta.route_id routeId,
+        vta.route_name routeName,
+        f.outlet_quantity totalOutlet,
+        NVL(sv.visitedOutlet,0) visitedOutlet,
+        round(nvl(case when f.outlet_quantity > 0 then (sv.visitedOutlet/f.outlet_quantity)*100 else 0 end,0)) visitPercentage,
+        NVL(sv.memoOutlet,0) memoOutlet,
+        round(nvl(case when f.outlet_quantity > 0 then (sv.memoOutlet/f.outlet_quantity)*100 else 0 end,0)) memoTotalOutlet,
+        round(nvl(case when sv.visitedOutlet > 0 then (sv.memoOutlet/sv.visitedOutlet)*100 else 0 end,0)) memoVisitedOutlet
+from    (select * from appsm.v_teritory_all where route_id in (select
+                                    route_id
+                            from    (
+                                    select
+                                            vta.teritory_id,
+                                            vta.route_id,
+                                            nvl((nvl(sum(rvo.visited_outlet),0)/sum(fbo.outlet_quantity))*100,0) visit_percentage
+                                    from    appsm.v_teritory_all vta
+                                    join    appsm.fbo
+                                            on vta.route_id = fbo.route_id
+                                            and vta.route_name not like 'TMA%'
+                                            and vta.route_name not like 'PRIME%'
+                                            and vta.route_name not like 'PRISON%'
+                                            and vta.route_name not like 'SALES_MARKETING%'
+                                            and fbo.outlet_quantity > 0
+                                            and fbo.target_date = '18-Aug-2025'
+                                    left    join (
+                                            select
+                                                    ct.teritory_id route_id,
+                                                    count(distinct sv.consumer_id) visited_outlet
+                                            from    appsm.consumer_teritory ct
+                                            join    appsm.store_visit partition(AUG_25) sv
+                                                    on ct.consumer_id = sv.consumer_id
+                                                    and sv.status != 5
+                                                    and sv.target_date = '18-Aug-2025'
+                                            group   by ct.teritory_id
+                                            ) rvo
+                                            on vta.route_id = rvo.route_id
+                                    group   by vta.teritory_id, vta.route_id
+                                    )
+                            where   visit_percentage <= 20
+                            and teritory_id = 1002)
+        ) vta
+JOIN    appsm.fbo f on vta.route_id=f.route_id
+and     f.target_date='18-Aug-2025'
+LEFT    JOIN (select
+                    ct.teritory_id route_id,
+                    count(distinct case when sv.status=5 then ct.consumer_id else null end) visitedOutlet,
+                    count(distinct case when sv.status=1 then ct.consumer_id else null end) memoOutlet
+            from    appsm.consumer_teritory ct
+            JOIN    appsm.v_teritory_all v on ct.teritory_id=v.route_id
+            AND     v.teritory_id=1002
+            JOIN    appsm.store_visit partition (AUG_25) sv on sv.consumer_id=ct.consumer_id
+            AND     sv.entry_time BETWEEN '18-Aug-2025' || ' 12.00.00.000000000 AM' and '18-Aug-2025' || ' 11.59.59.999999999 PM'
+            group   by ct.teritory_id
+            )sv on vta.route_id=sv.route_id
+Order   by vta.zone_id,vta.route_id

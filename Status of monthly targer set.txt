@@ -1,0 +1,42 @@
+select  v.wing_id as winId,v.wing_name as winName,v.division_id as divId,v.division_name as divName,v.teritory_id as territoryId,v.teritory_name as territoryName,
+                        case when ADMIN_APPROVE_STATUS=0 then 'Pending'
+                             when ADMIN_APPROVE_STATUS=1 then 'Accept'
+                             when ADMIN_APPROVE_STATUS=2 then 'Reject'
+                             else 'Not Uploaded' end as adminStatus,
+                             
+                             case when ADMIN_APPROVE_STATUS=1 then substr(ADMIN_ACCEPT_TIME,0,9)
+                             else ' ' end as adminStatusDate,
+                             
+                        case when WIN_APPROVE_STATUS=0 then 'Pending'
+                             when WIN_APPROVE_STATUS=1 then 'Accept'
+                             when WIN_APPROVE_STATUS=2 then 'Reject'
+                             else 'Not Uploaded' end as wingStatus,
+                             
+                             case when WIN_APPROVE_STATUS=1 then substr(WIN_ACCEPT_TIME,0,9)
+                             else ' ' end as wingStatusDate,
+                             
+                        case when DIV_APPROVE_STATUS=0 then 'Pending'
+                             when DIV_APPROVE_STATUS=1 then 'Accept'
+                             when DIV_APPROVE_STATUS=2 then 'Reject'
+                             else 'Not Uploaded' end as divisionStatus,
+                             
+                             case when DIV_APPROVE_STATUS=1 then substr(DIV_ACCEPT_TIME,0,9)
+                             else ' ' end as divisionStatusDate,
+                             
+                             case when UPLOAD_TIME is not null then 'Uploaded'
+                             else 'Not Uploaded' end as tsoUploadStatus,
+                             
+                             case when UPLOAD_TIME is not null then substr(UPLOAD_TIME,0,9)
+                             else ' ' end as tsoUploadDate
+                             
+                from    (select distinct wing_id,wing_name,division_id,division_name,teritory_id,teritory_name from appsm.v_teritory_all) v
+                            LEFT    JOIN appsm.monthly_batch_file_log mbfl on v.teritory_id=mbfl.teritory_id
+                    and     mbfl.target_month=:targetMonth
+                    and     mbfl.PRESENT_STATUS=1
+                    where v.TERITORY_ID IN (select id from appsm.teritory
+                                          where id = :territoryId or parent_id in
+                                                          (select id from appsm.teritory
+                                                           where id = :territoryId or parent_id in
+                                                                           (select id from appsm.teritory
+                                                                            where id = :territoryId or parent_id = :territoryId)))
+                order   by v.wing_id,v.division_id,v.teritory_id

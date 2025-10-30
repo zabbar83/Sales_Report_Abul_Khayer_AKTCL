@@ -1,0 +1,32 @@
+SELECT 
+        vta.WING_NAME wingName,
+        vta.DIVISION_NAME divisionName,
+        vta.TERITORY_NAME teritoryName,
+        vta.ZONE_NAME zoneName,
+        vta.ROUTE_NAME routeName, 
+        vta.ROUTE_ID routeId,
+        v.cig_sale cigSale,
+        v.cig_memo cigMemo,
+        v.bidi_sale bidiSale,
+        v.bidi_memo bidiMemo,
+        v.match_sale matchSale,
+        v.match_memo matchMemo,
+        v.lighter_sale lighterSale,
+        v.lighter_memo lighterMemo,
+        v.memo memo,
+        vst.cig_target cigTarget,
+        vst.bidi_target bidiTarget,
+        vst.match_target matchTarget,
+        vst.lighter_target lighterTarget,
+        (case when vst.cig_target>0 then v.cig_sale/vst.cig_target else 0 end ) cigAchivement,
+        (case when vst.bidi_target>0 then v.bidi_sale/vst.bidi_target else 0 end ) bidiAchivement,
+        (case when vst.match_target>0 then v.match_sale/vst.match_target else 0 end ) matchAchivement,
+        (case when vst.lighter_target>0 then v.lighter_sale/vst.lighter_target else 0 end ) lighterAchivement
+from appsm.v_sr_daily_sales_quantity_v2 v
+JOIN appsm.v_sales_rep_route_wise_tar_v2 vst ON v.dd=vst.dd and v.sales_rep_id=vst.sales_rep_id
+JOIN APPSM.V_TERITORY_ALL vta ON vst.route_id = vta.ROUTE_ID
+where v.dd= :pDate
+AND vta.TERITORY_ID IN ( select id from appsm.teritory where id = ANY(:pTeritoryId)or parent_id in
+(select id from appsm.teritory where id = ANY(:pTeritoryId) or parent_id in
+(select id from appsm.teritory where id = ANY(:pTeritoryId) or parent_id = ANY(:pTeritoryId) )))
+order by vta.TERITORY_ID, vta.ZONE_ID, vta.ROUTE_ID

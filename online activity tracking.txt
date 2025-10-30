@@ -1,0 +1,45 @@
+--Device Online (Report on online work Tracking)
+
+SELECT
+        vta.wing_id,
+        vta.wing_name,
+        vta.division_id,
+        vta.division_name,
+        vta.teritory_id territory_id,
+        vta.teritory_name territory_name,
+        COUNT(DISTINCT srt.sales_rep_id) sales_unit,
+        COUNT(DISTINCT CASE WHEN scsd.sales_rep_id IS NOT NULL THEN srt.sales_rep_id ELSE NULL END) sales_out_input_device,
+        COUNT(DISTINCT CASE WHEN scsd.sales_rep_id IS NOT NULL AND sv.sales_rep_id IS NOT NULL THEN srt.sales_rep_id ELSE NULL END) online_working_sr,
+        COUNT(DISTINCT CASE WHEN scsd.sales_rep_id IS NOT NULL AND sv.sales_rep_id IS NULL THEN srt.sales_rep_id ELSE NULL END) offline_working_sr,
+        LISTAGG(CASE WHEN scsd.teritory_id IS NOT NULL AND sv.sales_rep_id IS NULL THEN vta.route_id ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) offline_working_route_id,
+        LISTAGG(CASE WHEN scsd.teritory_id IS NOT NULL AND sv.sales_rep_id IS NULL THEN vta.route_name ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) offline_working_route_name
+FROM   v_teritory_all vta
+JOIN    sales_rep_teritory srt
+        ON vta.route_id = srt.teritory_id
+        AND vta.route_id IN (
+                            SELECT
+                                    srt.teritory_id route_id
+                            FROM    sales_rep_teritory srt
+                            WHERE   srt.visit_frequency = 6
+                            UNION   ALL
+                            SELECT
+                                    srt.teritory_id route_id
+                            FROM    sales_rep_teritory srt, appsm.sales_rep_route_visit_day srrvd
+                            WHERE   srt.sales_rep_id = srrvd.sales_rep_id
+                            AND     srt.teritory_id = srrvd.route_id
+                            AND     srt.visit_frequency != 6
+                            AND     INITCAP(TRIM(srrvd.visit_day)) = TRIM((SELECT TO_CHAR(SYSDATE, 'Day') FROM DUAL))
+                            )
+        AND vta.route_name NOT LIKE 'TMA%'
+        AND vta.route_name NOT LIKE 'PRIME%'
+        AND vta.route_name NOT LIKE 'PRISON%'
+        AND vta.route_name NOT LIKE 'SALES_MARKETING%'
+--        AND vta.wing_id IN(1)
+--        AND vta.division_id IN(21,22)
+LEFT    JOIN (SELECT * FROM  sales_close_status_details WHERE target_date = TO_CHAR(SYSDATE, 'dd-MON-yy')) scsd
+        ON vta.route_id = scsd.teritory_id
+        AND srt.sales_rep_id = scsd.sales_rep_id
+LEFT    JOIN (SELECT DISTINCT sales_rep_id FROM store_visit_buffer WHERE target_date = TO_CHAR(SYSDATE, 'dd-MON-yy')) sv
+        ON srt.sales_rep_id = sv.sales_rep_id
+GROUP   BY vta.wing_id, vta.wing_name, vta.division_id, vta.division_name, vta.teritory_id, vta.teritory_name
+ORDER   BY vta.wing_id, vta.division_id, vta.teritory_id;

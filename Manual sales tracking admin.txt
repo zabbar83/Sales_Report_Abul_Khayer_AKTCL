@@ -1,0 +1,62 @@
+SELECT
+    vta.wing_id wingId,
+    vta.wing_name wingName,
+    vta.division_id divisionId,
+    vta.division_name divisionName,
+    vta.teritory_id teritoryId,
+    vta.teritory_name territoryName,
+    COUNT(DISTINCT srt.sales_rep_id) salesUnit,
+    COUNT(DISTINCT CASE WHEN scsd.sales_rep_id IS NULL THEN srt.sales_rep_id ELSE NULL END) salesOutNotSet,
+    LISTAGG(CASE WHEN scsd.teritory_id IS NULL THEN vta.route_id ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) salesOutNotSetRouteId,
+    LISTAGG(CASE WHEN scsd.teritory_id IS NULL THEN vta.route_name ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) salesOutNotSetRouteName,
+    COUNT(DISTINCT sv.sales_rep_id) salesInputBySr,
+    COUNT(DISTINCT CASE WHEN im.route_id IS NOT NULL OR sv.sales_rep_id IS NOT NULL THEN srt.sales_rep_id ELSE NULL END) salesInputFoundRoute,
+    LISTAGG(CASE WHEN im.route_id IS NULL AND sv.sales_rep_id IS NULL THEN vta.route_id ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) storeNotVisitRouteId,
+    LISTAGG(CASE WHEN im.route_id IS NULL AND sv.sales_rep_id IS NULL THEN vta.route_name ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id) storeNotVisitRouteName,
+    NVL(count(CASE WHEN im.memo_count <5 THEN im.sales_rep_id ELSE NULL END),0) lessThan5SalesUnit,
+    NVL(LISTAGG(CASE WHEN im.memo_count <5 THEN im.route_id ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id),'N/A') lessThan5RouteId,
+    NVL(LISTAGG(CASE WHEN im.memo_count <5 THEN im.route_name ELSE NULL END, ', ') WITHIN GROUP (ORDER BY vta.route_id),'N/A') lessThan5RouteName
+FROM    v_teritory_all vta
+            JOIN    sales_rep_teritory srt
+                    ON vta.route_id = srt.teritory_id
+                        AND vta.route_id IN (
+                            SELECT
+                                srt.teritory_id route_id
+                            FROM    sales_rep_teritory srt
+                            WHERE   srt.visit_frequency = 6
+                            UNION   ALL
+                            SELECT
+                                srt.teritory_id route_id
+                            FROM    sales_rep_teritory srt, sales_rep_route_visit_day srrvd
+                            WHERE   srt.sales_rep_id = srrvd.sales_rep_id
+                              AND     srt.teritory_id = srrvd.route_id
+                              AND     srt.visit_frequency != 6
+                              AND     INITCAP(TRIM(srrvd.visit_day)) = TRIM((SELECT TO_CHAR(TO_DATE('11-08-2024', 'DD-MM-YYYY'), 'Day') FROM DUAL))
+                        )
+                        AND vta.route_name NOT LIKE 'TMA%'
+                        AND vta.route_name NOT LIKE 'PRIME%'
+                        AND vta.route_name NOT LIKE 'PRISON%'
+                        AND vta.route_name NOT LIKE 'SALES_MARKETING%'
+AND vta.wing_id IN (2,1)
+AND vta.division_id IN (21,22)
+LEFT    JOIN
+        (select  v.route_id,
+        v.route_name,
+        im.sales_rep_id,
+        count(distinct im.inv_no) memo_count
+from    v_teritory_all v
+JOIN    consumer_teritory ct ON v.route_id=ct.teritory_id
+JOIN    invoice_main im ON ct.consumer_id=im.consumer_id
+JOIN    invoice_items ii ON im.inv_no=ii.inv_no
+where   TO_CHAR(im.txn_dt,'dd-MM-yyyy') = '11-08-2024'
+and     im.inv_type='I'
+and     ii.quantity > 0
+group   by v.route_id,v.route_name,im.sales_rep_id) im
+        ON  vta.route_id = im.route_id
+            LEFT    JOIN (SELECT * FROM sales_close_status_details WHERE TO_CHAR(target_date,'dd-MM-yyyy') = '11-08-2024') scsd
+                         ON vta.route_id = scsd.teritory_id
+                             AND srt.sales_rep_id = scsd.sales_rep_id
+            LEFT    JOIN (SELECT DISTINCT sales_rep_id FROM store_visit WHERE TO_CHAR(target_date,'dd-MM-yyyy') = '11-08-2024') sv
+                         ON srt.sales_rep_id = sv.sales_rep_id
+GROUP   BY vta.wing_id, vta.wing_name, vta.division_id, vta.division_name, vta.teritory_id, vta.teritory_name
+ORDER   BY vta.wing_id, vta.division_id, vta.teritory_id

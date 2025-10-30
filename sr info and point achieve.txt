@@ -1,0 +1,19 @@
+Select  sr.sales_rep_id salesRepId,
+        sr.sales_rep_name salesRepName,
+        sr.phone_no mobileNumber,
+        LISTAGG(vta.route_name, ', ') WITHIN GROUP (ORDER BY sr.sales_rep_id) routeName,
+        NVL(psws.achieve_time,0) totalAchieveTime,
+        NVL(psws.point,0) totalAchievePoint,
+        NVL(psws.redeem_point,0) totalRedeemPoint
+from    sales_rep sr
+JOIN    sales_rep_teritory srt on sr.id=srt.sales_rep_id
+JOIN    v_teritory_all vta on srt.teritory_id=vta.route_id
+and     vta.route_name not like 'TMA%'
+and     vta.route_name not like 'PRIME%'
+and     vta.route_name not like 'SALES_MARKETING%'
+and     vta.route_name not like 'PRISON%'
+and     vta.teritory_id like :teritoryId || '%'
+and     (lower(sr.sales_rep_id || sr.sales_rep_name || phone_no) like '%' || :sr || '%')
+LEFT    JOIN pt_sr_wise_summary psws on sr.id=psws.sales_rep_id
+group   by sr.sales_rep_id,sr.sales_rep_name,sr.phone_no,psws.achieve_time,psws.point,psws.redeem_point
+order   by sr.sales_rep_id
