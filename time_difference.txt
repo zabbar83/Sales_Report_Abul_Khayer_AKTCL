@@ -68,3 +68,4 @@ FROM    service_outlet so
 LEFT    JOIN time_difference td
         ON so.teritory_id=td.teritory_id
 order   by so.teritory_id
+--;
