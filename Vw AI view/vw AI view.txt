@@ -1,0 +1,112 @@
+
+--1
+
+select
+        ct.consumer_id OUTLET_ID,
+        im.inv_no INVOICE_ID,
+        to_date(to_char(im.txn_dt, 'DD-MON-YY'), 'DD-MON-YY')INVOICE_DATE,
+        sysdate DUE_DATE,
+        im.TOTAL_AMOUNT NET_AMOUNT,
+        acf.OUTSTANDING_AMOUNT OUTSTANDING_AMOUNT,
+        0 OVERDUE_DAYS,
+        0 AVG_PAYMENT_DELAY,
+        0 HISTORICAL_PAYMENT_RATIO,
+        0 PAID_WITHIN_30D
+from    consumer_teritory ct 
+left    join invoice_main im on ct.consumer_id=im.consumer_id
+left    join invoice_items ii on im.inv_no=ii.inv_no
+left    join ai_collection_forecast acf on ct.consumer_id=acf.outlet_id
+;
+
+--2
+ SELECT TRUNC(i.txn_dt) sales_date,
+ l.product_id,
+ p.product_cat_id CATEGORY_ID,
+ ct.teritory_id territory_id,
+ i.SALES_REP_ID sr_id,
+ i.consumer_id outlet_id,
+ 0 campaign_id,
+SUM(l.quantity) sales_qty,
+SUM(l.quantity*l.RATE) gross_sales,
+SUM(NVL(l.discount_amount,0)) discount_amount,
+SUM(l.TOTAL_AMOUNT) net_sales,
+SUM(NVL(i.RECEIVED_AMOUNT,0)) collection_amount,
+SUM(NVL(i.PREV_DUE,0)) due_amount,
+COUNT(DISTINCT i.inv_no) invoice_count,
+0 total_visits,
+0 productive_visits,
+0 available_stock,
+0 target_amount
+FROM invoice_main i JOIN invoice_items l ON l.inv_no=i.inv_no JOIN product p ON p.product_id=l.product_id
+join consumer_teritory ct on ct.consumer_id=i.consumer_id
+WHERE i.inv_type='I'
+GROUP BY TRUNC(i.txn_dt),l.product_id,p.product_cat_id,ct.teritory_id,i.SALES_REP_ID,i.consumer_id,0
+;
+
+
+--3
+select  
+        aif.PRODUCT_ID PRODUCT_ID,
+        1 WAREHOUSE_ID,
+        aif.AVAILABLE_STOCK AVAILABLE_STOCK,
+        0 STOCK_IN_TRANSIT,
+        0 SAFETY_STOCK,
+        aif.LEAD_TIME_DAYS LEAD_TIME_DAYS,
+        sum(case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-7 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) SALES_QTY_7D,
+        sum(case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-30 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) SALES_QTY_30D,
+        sum(case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) SALES_QTY_90D,
+        aif.FORECAST_DEMAND_QTY FUTURE_DEMAND_QTY
+from    ai_inventory_forecast aif
+left    join invoice_items ii on aif.product_id=ii.product_id
+left    join invoice_main im on ii.inv_no=im.inv_no
+group   by aif.PRODUCT_ID,aif.AVAILABLE_STOCK,aif.LEAD_TIME_DAYS,aif.FORECAST_DEMAND_QTY
+;
+--4
+ 
+select  
+        c.id OUTLET_ID,
+        ct.teritory_id TERRITORY_ID,
+        1 OUTLET_TYPE_ID,
+        sum(case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) and sv.status=5 then 1 else 0 end) VISITS_90D,
+        count(distinct (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then im.inv_no else null end)) INVOICES_90D,
+        sum (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) SALES_90D,
+        round(case when count(distinct (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then im.inv_no else null end)) >0 then
+        sum (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) /
+        count(distinct (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then im.inv_no else null end)) else 0 end,3) AVG_INVOICE_VALUE,
+        0 DAYS_SINCE_PURCHASE,
+        NVL(sum(im.TOTAL_AMOUNT),0) OUTSTANDING_AMOUNT,
+        0 PURCHASED_NEXT_30D
+from    consumer c
+join    consumer_teritory ct on c.id=ct.teritory_id
+left    join store_visit sv on ct.consumer_id=sv.consumer_id
+left    join invoice_main im on ct.consumer_id=im.consumer_id
+left    join invoice_items ii on im.inv_no=ii.inv_no
+group   by c.id ,ct.teritory_id
+
+;
+
+select *
+from VW_AI_OUTLET_FEATURES;
+
+--5
+select  atp.SR_ID SR_ID,
+        atp.TERRITORY_ID TERRITORY_ID,
+        atp.PRODUCT_ID PRODUCT_ID,
+        atp.target_value TARGET_AMOUNT,
+        SUM(ii.quantity) ACTUAL_SALES,
+        sum(case when sv.status=5 then 1 else 0 end) TOTAL_VISITS,
+        sum(case when sv.status in (1) then 1 else 0 end) PRODUCTIVE_VISITS,
+        5 WORKING_MINUTES,
+        SUM(NVL(im.RECEIVED_AMOUNT,0)) COLLECTION_AMOUNT,
+        case when atp.target_value > 0 then (SUM(ii.quantity)/ atp.target_value) *100 else 0 end  TARGET_ACHIEVED
+from    ai_target_prediction atp
+join    consumer_teritory ct on atp.territory_id=ct.teritory_id
+left    join store_visit sv on ct.consumer_id=sv.consumer_id
+left    join invoice_main im on ct.consumer_id=im.consumer_id
+left    join invoice_items ii on im.inv_no=ii.inv_no
+group   by atp.SR_ID,
+        atp.TERRITORY_ID,
+        atp.PRODUCT_ID,
+        atp.target_value
+;
+
