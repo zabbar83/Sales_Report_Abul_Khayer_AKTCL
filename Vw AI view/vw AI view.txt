@@ -1,6 +1,6 @@
 
 --1
-
+--CREATE OR REPLACE EDITIONABLE VIEW VW_AI_COLLECTION_FEATURES (OUTLET_ID, INVOICE_ID, INVOICE_DATE, DUE_DATE, NET_AMOUNT, OUTSTANDING_AMOUNT, OVERDUE_DAYS, AVG_PAYMENT_DELAY, HISTORICAL_PAYMENT_RATIO, PAID_WITHIN_30D) AS
 select
         ct.consumer_id OUTLET_ID,
         im.inv_no INVOICE_ID,
@@ -19,6 +19,7 @@ left    join ai_collection_forecast acf on ct.consumer_id=acf.outlet_id
 ;
 
 --2
+--CREATE OR REPLACE EDITIONABLE VIEW VW_AI_DAILY_SALES (SALES_DATE, PRODUCT_ID, CATEGORY_ID, TERRITORY_ID, SR_ID, OUTLET_ID, CAMPAIGN_ID, SALES_QTY, GROSS_SALES, DISCOUNT_AMOUNT, NET_SALES, COLLECTION_AMOUNT, DUE_AMOUNT, INVOICE_COUNT, TOTAL_VISITS, PRODUCTIVE_VISITS, AVAILABLE_STOCK, TARGET_AMOUNT) AS
  SELECT TRUNC(i.txn_dt) sales_date,
  l.product_id,
  p.product_cat_id CATEGORY_ID,
@@ -45,6 +46,7 @@ GROUP BY TRUNC(i.txn_dt),l.product_id,p.product_cat_id,ct.teritory_id,i.SALES_RE
 
 
 --3
+--CREATE OR REPLACE EDITIONABLE VIEW VW_AI_INVENTORY_FEATURES (PRODUCT_ID, WAREHOUSE_ID, AVAILABLE_STOCK, STOCK_IN_TRANSIT, SAFETY_STOCK, LEAD_TIME_DAYS, SALES_QTY_7D, SALES_QTY_30D, SALES_QTY_90D, FUTURE_DEMAND_QTY) AS
 select  
         aif.PRODUCT_ID PRODUCT_ID,
         1 WAREHOUSE_ID,
@@ -62,7 +64,7 @@ left    join invoice_main im on ii.inv_no=im.inv_no
 group   by aif.PRODUCT_ID,aif.AVAILABLE_STOCK,aif.LEAD_TIME_DAYS,aif.FORECAST_DEMAND_QTY
 ;
 --4
- 
+--CREATE OR REPLACE EDITIONABLE VIEW VW_AI_OUTLET_FEATURES (OUTLET_ID, TERRITORY_ID, OUTLET_TYPE_ID, VISITS_90D, INVOICES_90D, SALES_90D, AVG_INVOICE_VALUE, DAYS_SINCE_PURCHASE, OUTSTANDING_AMOUNT, PURCHASED_NEXT_30D) AS 
 select  
         c.id OUTLET_ID,
         ct.teritory_id TERRITORY_ID,
@@ -74,21 +76,20 @@ select
         sum (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then ii.quantity else 0 end) /
         count(distinct (case when to_date(to_char(im.txn_dt,'DD-MON-YY')) between to_date(to_char(sysdate,'DD-MON-YY'))-90 and to_date(to_char(sysdate,'DD-MON-YY')) then im.inv_no else null end)) else 0 end,3) AVG_INVOICE_VALUE,
         0 DAYS_SINCE_PURCHASE,
-        NVL(sum(im.TOTAL_AMOUNT),0) OUTSTANDING_AMOUNT,
+        NVL(sum(acf.OUTSTANDING_AMOUNT),0) OUTSTANDING_AMOUNT,
         0 PURCHASED_NEXT_30D
 from    consumer c
 join    consumer_teritory ct on c.id=ct.teritory_id
 left    join store_visit sv on ct.consumer_id=sv.consumer_id
 left    join invoice_main im on ct.consumer_id=im.consumer_id
 left    join invoice_items ii on im.inv_no=ii.inv_no
+left    join ai_collection_forecast acf on ct.consumer_id=acf.outlet_id
 group   by c.id ,ct.teritory_id
 
 ;
 
-select *
-from VW_AI_OUTLET_FEATURES;
-
 --5
+--CREATE OR REPLACE EDITIONABLE VIEW VW_AI_TARGET_FEATURES (SR_ID, TERRITORY_ID, PRODUCT_ID, TARGET_AMOUNT, ACTUAL_SALES, TOTAL_VISITS, PRODUCTIVE_VISITS, WORKING_MINUTES, COLLECTION_AMOUNT, TARGET_ACHIEVED) AS
 select  atp.SR_ID SR_ID,
         atp.TERRITORY_ID TERRITORY_ID,
         atp.PRODUCT_ID PRODUCT_ID,
